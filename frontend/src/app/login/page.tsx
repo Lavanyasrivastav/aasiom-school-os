@@ -1,0 +1,161 @@
+"use client";
+import { Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import {
+  ArrowRight, BookOpenCheck, Briefcase, Calculator, CheckCircle2, Eye, EyeOff, GraduationCap, HeartHandshake,
+  Lock, Mail, ShieldCheck, Sparkles, TrendingUp, UserCog, Users,
+} from "lucide-react";
+import { useAuth } from "@/lib/auth";
+import { USE_MOCK } from "@/lib/api";
+import type { Role } from "@/lib/types";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui";
+import { Logo, LogoMark } from "@/components/layout/Logo";
+import { ThemeToggle } from "@/components/layout/ThemeToggle";
+
+const ROLES: { role: Role; label: string; icon: React.ComponentType<{ className?: string }>; email: string }[] = [
+  { role: "SCHOOL_ADMIN", label: "Admin", icon: UserCog, email: "admin@anekant.edu.in" },
+  { role: "PRINCIPAL", label: "Principal", icon: Briefcase, email: "principal@anekant.edu.in" },
+  { role: "TEACHER", label: "Teacher", icon: BookOpenCheck, email: "rakesh.joshi@anekant.edu.in" },
+  { role: "ACCOUNTANT", label: "Accounts", icon: Calculator, email: "accounts@anekant.edu.in" },
+  { role: "PARENT", label: "Parent", icon: HeartHandshake, email: "parent@mail.com" },
+  { role: "STUDENT", label: "Student", icon: GraduationCap, email: "student@anekant.edu.in" },
+];
+
+function LoginForm() {
+  const { signIn } = useAuth();
+  const router = useRouter();
+  const params = useSearchParams();
+  const [role, setRole] = useState<Role>("SCHOOL_ADMIN");
+  const [email, setEmail] = useState(ROLES[0].email);
+  const [password, setPassword] = useState(USE_MOCK ? "demo1234" : "");
+  const [show, setShow] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+    if (!email.includes("@")) return setError("Enter a valid email address");
+    if (password.length < 4) return setError("Password must be at least 4 characters");
+    setLoading(true);
+    try {
+      await signIn(email, password, role);
+      router.replace(params.get("next") || "/dashboard");
+    } catch (err) {
+      setError((err as Error).message || "Sign-in failed");
+      setLoading(false);
+    }
+  };
+
+  return (
+    <form onSubmit={submit} className="w-full max-w-[420px]">
+      <div className="mb-8 lg:hidden"><Logo /></div>
+      <h1 className="font-display text-3xl font-bold tracking-tight">Welcome back</h1>
+      <p className="mt-2 text-sm text-muted">Sign in to Anekant School OS to continue.</p>
+      {params.get("expired") && <p className="mt-4 rounded-xl bg-warning-soft px-3 py-2 text-sm text-warning">Your session expired. Please sign in again.</p>}
+
+      <p className="label mt-7">I am signing in as</p>
+      <div className="grid grid-cols-3 gap-2">
+        {ROLES.map((r) => (
+          <button type="button" key={r.role} onClick={() => { setRole(r.role); setEmail(r.email); }}
+            className={cn("group flex flex-col items-center gap-1.5 rounded-xl border px-2 py-3 text-xs font-semibold transition",
+              role === r.role ? "border-primary bg-primary-soft text-primary shadow-glow" : "bg-surface text-muted hover:border-primary/40 hover:text-fg")}>
+            <r.icon className="h-5 w-5" />
+            {r.label}
+          </button>
+        ))}
+      </div>
+
+      <label className="mt-6 block">
+        <span className="label">Email</span>
+        <div className="relative">
+          <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-subtle" />
+          <input className="input h-11 pl-10" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@anekant.edu.in" />
+        </div>
+      </label>
+      <label className="mt-4 block">
+        <span className="label flex justify-between"><span>Password</span><a className="normal-case tracking-normal text-primary hover:underline" href="#" onClick={(e) => e.preventDefault()}>Forgot password?</a></span>
+        <div className="relative">
+          <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-subtle" />
+          <input className="input h-11 px-10" type={show ? "text" : "password"} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" />
+          <button type="button" onClick={() => setShow((s) => !s)} className="absolute right-3 top-1/2 -translate-y-1/2 text-subtle hover:text-fg" aria-label={show ? "Hide password" : "Show password"}>
+            {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+          </button>
+        </div>
+      </label>
+      <label className="mt-4 flex items-center gap-2 text-sm text-muted">
+        <input type="checkbox" defaultChecked className="h-4 w-4 rounded accent-[rgb(var(--primary))]" /> Keep me signed in on this device
+      </label>
+      {error && <p className="mt-4 rounded-xl bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p>}
+      <Button type="submit" size="lg" loading={loading} className="mt-6 w-full">Sign in <ArrowRight className="h-4 w-4" /></Button>
+
+      {USE_MOCK && (
+        <p className="mt-5 rounded-xl border border-dashed px-3 py-2.5 text-center text-xs text-muted">
+          <Sparkles className="mr-1 inline h-3.5 w-3.5 text-warning" /> Demo mode — pick any role above and sign in. No real data is used.
+        </p>
+      )}
+      <p className="mt-8 flex items-center justify-center gap-1.5 text-xs text-subtle"><ShieldCheck className="h-3.5 w-3.5" /> Secured with role-based access & audit logging</p>
+    </form>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <div className="grid min-h-dvh lg:grid-cols-[1.05fr_1fr]">
+      {/* Brand panel */}
+      <div className="relative hidden overflow-hidden bg-gradient-to-br from-[#0b1730] via-[#13294b] to-[#1d3f8f] p-12 text-white lg:flex lg:flex-col">
+        <div className="grid-bg absolute inset-0 opacity-60" />
+        <div className="absolute -right-32 -top-32 h-[420px] w-[420px] rounded-full bg-indigo-500/30 blur-3xl" />
+        <div className="absolute -bottom-40 -left-20 h-[420px] w-[420px] rounded-full bg-emerald-400/20 blur-3xl" />
+        <div className="relative flex items-center gap-3">
+          <LogoMark className="h-11 w-11" />
+          <div>
+            <p className="font-display text-lg font-extrabold">Anekant Education Society</p>
+            <p className="text-xs uppercase tracking-[0.2em] text-white/60">School Operating System</p>
+          </div>
+        </div>
+
+        <div className="relative mt-auto max-w-xl">
+          <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium text-white/80 backdrop-blur">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> One system · One data · One truth
+          </span>
+          <h2 className="mt-5 font-display text-[44px] font-extrabold leading-[1.08] tracking-tight">
+            Simplify school operations.<br />
+            <span className="bg-gradient-to-r from-sky-300 via-emerald-300 to-amber-200 bg-clip-text text-transparent">Empower every role.</span>
+          </h2>
+          <p className="mt-4 max-w-md text-[15px] leading-relaxed text-white/70">
+            Admissions, attendance, academics, fees, communication and reports — connected for administrators, teachers, parents and students.
+          </p>
+          <ul className="mt-7 grid max-w-md grid-cols-2 gap-3 text-sm text-white/80">
+            {["Role-based dashboards", "Real-time attendance", "Online fee payments", "Report cards & analytics"].map((t) => (
+              <li key={t} className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-emerald-300" /> {t}</li>
+            ))}
+          </ul>
+        </div>
+
+        {/* floating preview cards */}
+        <div className="pointer-events-none absolute right-10 top-28 hidden w-56 animate-float rounded-2xl border border-white/10 bg-white/10 p-4 backdrop-blur-xl xl:block">
+          <div className="flex items-center gap-2 text-xs text-white/70"><Users className="h-4 w-4" /> Attendance today</div>
+          <p className="mt-2 font-display text-3xl font-bold">94.2%</p>
+          <div className="mt-3 flex h-10 items-end gap-1">
+            {[60, 72, 55, 80, 68, 90, 84, 95].map((h, i) => <span key={i} className="flex-1 rounded-t bg-gradient-to-t from-sky-400/40 to-sky-300" style={{ height: `${h}%` }} />)}
+          </div>
+        </div>
+        <div className="pointer-events-none absolute right-48 top-[290px] hidden w-52 animate-float rounded-2xl border border-white/10 bg-white/10 p-4 backdrop-blur-xl [animation-delay:1.5s] xl:block">
+          <div className="flex items-center gap-2 text-xs text-white/70"><TrendingUp className="h-4 w-4" /> Fees collected</div>
+          <p className="mt-2 font-display text-2xl font-bold">₹1.42 Cr</p>
+          <p className="mt-1 text-xs text-emerald-300">+12.4% vs last term</p>
+        </div>
+
+        <p className="relative mt-10 text-xs text-white/40">© 2026 Anekant Education Society · Built with AASIOM Technologies</p>
+      </div>
+
+      {/* Form */}
+      <div className="relative flex items-center justify-center bg-surface px-6 py-12 sm:px-10">
+        <ThemeToggle className="absolute right-5 top-5" />
+        <Suspense><LoginForm /></Suspense>
+      </div>
+    </div>
+  );
+}

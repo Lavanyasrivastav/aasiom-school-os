@@ -1,0 +1,22 @@
+# Specs and architecture sources stay local (not part of the code repo)
+*.pdf
+ANEKANT_ERP_ARCHITECTURE_SOURCES/
+
+# Dependencies & build output (any package)
+node_modules/
+.next/
+dist/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# Environment files (keep .env.example)
+.env
+.env.*
+!.env.example
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

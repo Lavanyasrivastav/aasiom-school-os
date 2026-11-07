@@ -1,0 +1,101 @@
+/**
+ * HTTP implementation of the same contract as mock.ts, against the NestJS
+ * backend under /api/v1.
+ *
+ *  ✔ = endpoint exists in the backend today (verified in the SRS, commit 59a227d)
+ *  ✚ = proposed path for a module not built yet — rename freely, keep the shape
+ *
+ * Where the UI needs a "view model" (e.g. a student row with class name and
+ * fee due), the backend can either return it directly or you can compose it
+ * here from several calls. See INTEGRATION.md.
+ */
+import type { Api } from "./mock";
+
+const BASE = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "").replace(/\/$/, "") + "/api/v1";
+
+export class ApiError extends Error {
+  constructor(public status: number, message: string, public body?: unknown) { super(message); }
+}
+
+async function request<T>(method: string, path: string, opts: { query?: object; body?: unknown } = {}): Promise<T> {
+  const url = new URL(BASE + path, typeof window === "undefined" ? "http://localhost" : window.location.origin);
+  for (const [k, v] of Object.entries(opts.query ?? {})) if (v !== undefined && v !== "" && v !== null) url.searchParams.set(k, String(v));
+  const res = await fetch(url, {
+    method,
+    credentials: "include", // backend issues an httpOnly SameSite=Strict session cookie
+    headers: opts.body ? { "Content-Type": "application/json" } : undefined,
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
+  if (res.status === 401 && typeof window !== "undefined") window.location.href = "/login?expired=1";
+  const data = res.status === 204 ? undefined : await res.json().catch(() => undefined);
+  if (!res.ok) throw new ApiError(res.status, (data as { message?: string })?.message ?? res.statusText, data);
+  return data as T;
+}
+const get = <T,>(p: string, query?: object) => request<T>("GET", p, { query });
+const post = <T,>(p: string, body?: unknown) => request<T>("POST", p, { body });
+const patch = <T,>(p: string, body?: unknown) => request<T>("PATCH", p, { body });
+
+type R<F extends (...a: never[]) => unknown> = Awaited<ReturnType<F>>;
+
+export const httpApi: Api = {
+  auth: {
+    signIn: (email, password, role) => post("/auth/session", { email, password, role }),            // ✔ session (sign-in method pending SD-008)
+    demoUsers: async () => { throw new Error("Demo users are only available in mock mode"); },
+  },
+  academics: {
+    structure: () => get<R<Api["academics"]["structure"]>>("/academics/structure"),                    // ✔
+  },
+  students: {
+    list: (p) => get("/students", p),                                                                   // ✔
+    get: (id) => get(`/students/${id}/profile`),                                                         // ✔ (+ fees/results/attendance ✚)
+    create: (input) => post("/students", input),                                                         // ✔ then POST /students/:id/enrollments ✔
+  },
+  staff: {
+    list: (p) => get("/staff", p),                                                                       // ✔
+    get: (id) => get(`/staff/${id}`),                                                                    // ✔
+    departments: () => get("/departments"),                                                              // ✔
+    designations: () => get("/designations"),                                                            // ✔
+    leaves: () => get("/staff/leaves"),                                                                  // ✚
+  },
+  attendance: {
+    roster: (sectionId, date) => get(`/attendance/sections/${sectionId}`, { date }),                     // ✚
+    save: (sectionId, date, marks) => post(`/attendance/sections/${sectionId}`, { date, marks }),        // ✚
+    overview: () => get("/attendance/overview"),                                                         // ✚
+  },
+  fees: {
+    summary: () => get("/fees/summary"),                                                                 // ✚
+    invoices: (p) => get("/fees/invoices", p),                                                           // ✚
+    payments: (p) => get("/fees/payments", p),                                                           // ✚
+    components: () => get("/fees/components"),                                                           // ✚
+    collect: (input) => post("/fees/payments", input),                                                   // ✚
+  },
+  exams: {
+    list: () => get("/exams"),                                                                           // ✚
+    sheet: (examId, sectionId, subjectId) => get(`/exams/${examId}/marks`, { sectionId, subjectId }),    // ✚
+    saveMarks: (examId, subjectId, values) => patch(`/exams/${examId}/marks`, { subjectId, values }),     // ✚
+    results: (examId, sectionId) => get(`/exams/${examId}/results`, { sectionId }),                      // ✚
+  },
+  timetable: {
+    forSection: (sectionId) => get(`/timetable/sections/${sectionId}`),                                  // ✚
+    forStaff: (staffId) => get(`/timetable/staff/${staffId}`),                                           // ✚
+  },
+  homework: {
+    list: (p) => get("/homework", p),                                                                    // ✚
+    create: (h) => post("/homework", h),                                                                 // ✚
+  },
+  notices: { list: () => get("/notices"), create: (n) => post("/notices", n) },                          // ✚
+  approvals: {
+    list: () => get("/approvals"),                                                                       // ✚
+    decide: (id, decision) => post(`/approvals/${id}/decision`, { decision }),                           // ✚
+  },
+  admissions: {
+    list: () => get("/admissions"),                                                                      // ✚
+    move: (id, stage) => patch(`/admissions/${id}`, { stage }),                                          // ✚
+    create: (a) => post("/admissions", a),                                                               // ✚
+  },
+  calendar: { events: () => get("/calendar/events") },                                                   // ✚ NEW-ADM-02
+  library: { books: () => get("/library/books"), issues: () => get("/library/issues") },                 // ✚
+  transport: { routes: () => get("/transport/routes") },                                                 // ✚
+  audit: { list: () => get("/audit-events") },                                                           // ✔ audit read
+  dashboard: { summary: () => get("/dashboard/summary") },                                               // ✚
+};
