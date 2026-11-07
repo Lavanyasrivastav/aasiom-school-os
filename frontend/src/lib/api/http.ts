@@ -2,8 +2,7 @@
  * HTTP implementation of the same contract as mock.ts, against the NestJS
  * backend under /api/v1.
  *
- *  ✔ = endpoint exists in the backend today (verified in the SRS, commit 59a227d)
- *  ✚ = proposed path for a module not built yet — rename freely, keep the shape
+ *  ✔ = served by the backend in ../../../../backend (NestJS, /api/v1)
  *
  * Where the UI needs a "view model" (e.g. a student row with class name and
  * fee due), the backend can either return it directly or you can compose it
@@ -34,13 +33,20 @@ async function request<T>(method: string, path: string, opts: { query?: object; 
 const get = <T,>(p: string, query?: object) => request<T>("GET", p, { query });
 const post = <T,>(p: string, body?: unknown) => request<T>("POST", p, { body });
 const patch = <T,>(p: string, body?: unknown) => request<T>("PATCH", p, { body });
+const del = <T,>(p: string) => request<T>("DELETE", p);
 
 type R<F extends (...a: never[]) => unknown> = Awaited<ReturnType<F>>;
 
 export const httpApi: Api = {
   auth: {
-    signIn: (email, password, role) => post("/auth/session", { email, password, role }),            // ✔ session (sign-in method pending SD-008)
+    signIn: (email, password, role) => post("/auth/session", { email, password, role }),            // ✔ credential sign-in
     demoUsers: async () => { throw new Error("Demo users are only available in mock mode"); },
+    // 401 here means "signed out", so call fetch directly instead of request() (which redirects to /login).
+    me: async () => {
+      const res = await fetch(BASE + "/auth/me", { credentials: "include" });
+      return res.ok ? res.json() : null;
+    },
+    signOut: () => del("/auth/session"),                                                                // ✔
   },
   academics: {
     structure: () => get<R<Api["academics"]["structure"]>>("/academics/structure"),                    // ✔
@@ -55,47 +61,47 @@ export const httpApi: Api = {
     get: (id) => get(`/staff/${id}`),                                                                    // ✔
     departments: () => get("/departments"),                                                              // ✔
     designations: () => get("/designations"),                                                            // ✔
-    leaves: () => get("/staff/leaves"),                                                                  // ✚
+    leaves: () => get("/staff/leaves"),                                                                  // ✔
   },
   attendance: {
-    roster: (sectionId, date) => get(`/attendance/sections/${sectionId}`, { date }),                     // ✚
-    save: (sectionId, date, marks) => post(`/attendance/sections/${sectionId}`, { date, marks }),        // ✚
-    overview: () => get("/attendance/overview"),                                                         // ✚
+    roster: (sectionId, date) => get(`/attendance/sections/${sectionId}`, { date }),                     // ✔
+    save: (sectionId, date, marks) => post(`/attendance/sections/${sectionId}`, { date, marks }),        // ✔
+    overview: () => get("/attendance/overview"),                                                         // ✔
   },
   fees: {
-    summary: () => get("/fees/summary"),                                                                 // ✚
-    invoices: (p) => get("/fees/invoices", p),                                                           // ✚
-    payments: (p) => get("/fees/payments", p),                                                           // ✚
-    components: () => get("/fees/components"),                                                           // ✚
-    collect: (input) => post("/fees/payments", input),                                                   // ✚
+    summary: () => get("/fees/summary"),                                                                 // ✔
+    invoices: (p) => get("/fees/invoices", p),                                                           // ✔
+    payments: (p) => get("/fees/payments", p),                                                           // ✔
+    components: () => get("/fees/components"),                                                           // ✔
+    collect: (input) => post("/fees/payments", input),                                                   // ✔
   },
   exams: {
-    list: () => get("/exams"),                                                                           // ✚
-    sheet: (examId, sectionId, subjectId) => get(`/exams/${examId}/marks`, { sectionId, subjectId }),    // ✚
-    saveMarks: (examId, subjectId, values) => patch(`/exams/${examId}/marks`, { subjectId, values }),     // ✚
-    results: (examId, sectionId) => get(`/exams/${examId}/results`, { sectionId }),                      // ✚
+    list: () => get("/exams"),                                                                           // ✔
+    sheet: (examId, sectionId, subjectId) => get(`/exams/${examId}/marks`, { sectionId, subjectId }),    // ✔
+    saveMarks: (examId, subjectId, values) => patch(`/exams/${examId}/marks`, { subjectId, values }),     // ✔
+    results: (examId, sectionId) => get(`/exams/${examId}/results`, { sectionId }),                      // ✔
   },
   timetable: {
-    forSection: (sectionId) => get(`/timetable/sections/${sectionId}`),                                  // ✚
-    forStaff: (staffId) => get(`/timetable/staff/${staffId}`),                                           // ✚
+    forSection: (sectionId) => get(`/timetable/sections/${sectionId}`),                                  // ✔
+    forStaff: (staffId) => get(`/timetable/staff/${staffId}`),                                           // ✔
   },
   homework: {
-    list: (p) => get("/homework", p),                                                                    // ✚
-    create: (h) => post("/homework", h),                                                                 // ✚
+    list: (p) => get("/homework", p),                                                                    // ✔
+    create: (h) => post("/homework", h),                                                                 // ✔
   },
-  notices: { list: () => get("/notices"), create: (n) => post("/notices", n) },                          // ✚
+  notices: { list: () => get("/notices"), create: (n) => post("/notices", n) },                          // ✔
   approvals: {
-    list: () => get("/approvals"),                                                                       // ✚
-    decide: (id, decision) => post(`/approvals/${id}/decision`, { decision }),                           // ✚
+    list: () => get("/approvals"),                                                                       // ✔
+    decide: (id, decision) => post(`/approvals/${id}/decision`, { decision }),                           // ✔
   },
   admissions: {
-    list: () => get("/admissions"),                                                                      // ✚
-    move: (id, stage) => patch(`/admissions/${id}`, { stage }),                                          // ✚
-    create: (a) => post("/admissions", a),                                                               // ✚
+    list: () => get("/admissions"),                                                                      // ✔
+    move: (id, stage) => patch(`/admissions/${id}`, { stage }),                                          // ✔
+    create: (a) => post("/admissions", a),                                                               // ✔
   },
-  calendar: { events: () => get("/calendar/events") },                                                   // ✚ NEW-ADM-02
-  library: { books: () => get("/library/books"), issues: () => get("/library/issues") },                 // ✚
-  transport: { routes: () => get("/transport/routes") },                                                 // ✚
+  calendar: { events: () => get("/calendar/events") },                                                   // ✔ NEW-ADM-02
+  library: { books: () => get("/library/books"), issues: () => get("/library/issues") },                 // ✔
+  transport: { routes: () => get("/transport/routes") },                                                 // ✔
   audit: { list: () => get("/audit-events") },                                                           // ✔ audit read
-  dashboard: { summary: () => get("/dashboard/summary") },                                               // ✚
+  dashboard: { summary: () => get("/dashboard/summary") },                                               // ✔
 };

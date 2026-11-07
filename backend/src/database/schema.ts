@@ -1,0 +1,560 @@
+/**
+ * Database schema (Drizzle / PostgreSQL).
+ *
+ * - Every tenant table carries school_id; every query filters on it.
+ * - Enum values match the frontend contract (frontend/src/lib/types.ts) and
+ *   the verified backend enums listed in the SRS (Ch. 17.1).
+ * - Primary keys are text so the synthetic seed can keep the identifiers the
+ *   frontend already references (e.g. "ex-2", "sec-12-A"). New rows get a
+ *   prefixed random id (see common/ids.ts).
+ * - Caste/category and religion are intentionally NOT stored (SRS 3.3: no
+ *   storage of caste/religion until a legal basis is confirmed).
+ */
+import { sql } from "drizzle-orm";
+import {
+  boolean, check, date, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex,
+} from "drizzle-orm/pg-core";
+
+/* ---------- enums ---------- */
+export const lifecycle = pgEnum("lifecycle", ["ACTIVE", "INACTIVE"]);
+export const schoolRole = pgEnum("school_role", ["SCHOOL_ADMIN", "PRINCIPAL", "TEACHER", "ACCOUNTANT", "STAFF", "PARENT", "STUDENT"]);
+export const guardianRelationship = pgEnum("guardian_relationship", ["MOTHER", "FATHER", "GUARDIAN", "OTHER"]);
+export const enrollmentStatus = pgEnum("enrollment_status", ["ACTIVE", "COMPLETED", "WITHDRAWN"]);
+export const teachingResponsibility = pgEnum("teaching_responsibility", ["CLASS_TEACHER", "SUBJECT_TEACHER"]);
+export const gender = pgEnum("gender", ["M", "F"]);
+export const subjectKind = pgEnum("subject_kind", ["CORE", "LANGUAGE", "ELECTIVE", "ACTIVITY"]);
+export const attendanceMark = pgEnum("attendance_mark", ["P", "A", "L", "H"]);
+export const invoiceStatus = pgEnum("invoice_status", ["PAID", "PARTIAL", "PENDING", "OVERDUE"]);
+export const paymentMode = pgEnum("payment_mode", ["CASH", "UPI", "CARD", "CHEQUE", "NET_BANKING"]);
+export const feeFrequency = pgEnum("fee_frequency", ["ANNUAL", "TERM", "ONE_TIME"]);
+export const examStatus = pgEnum("exam_status", ["SCHEDULED", "ONGOING", "MARKS_ENTRY", "PUBLISHED"]);
+export const noticeCategory = pgEnum("notice_category", ["ACADEMIC", "EVENT", "HOLIDAY", "FEES", "GENERAL", "URGENT"]);
+export const approvalType = pgEnum("approval_type", ["LEAVE", "CONCESSION", "TEACHER_MOVEMENT", "CERTIFICATE", "RESULT_PUBLISH", "USER_ACCESS"]);
+export const decisionStatus = pgEnum("decision_status", ["PENDING", "APPROVED", "REJECTED"]);
+export const priority = pgEnum("priority", ["LOW", "NORMAL", "HIGH"]);
+export const admissionStage = pgEnum("admission_stage", ["INQUIRY", "APPLICATION", "VERIFICATION", "DECISION", "ENROLLED"]);
+export const admissionSource = pgEnum("admission_source", ["WALK_IN", "WEBSITE", "REFERRAL", "SOCIAL"]);
+export const calendarKind = pgEnum("calendar_kind", ["HOLIDAY", "EXAM", "EVENT", "MEETING", "DEADLINE"]);
+export const leaveKind = pgEnum("leave_kind", ["CASUAL", "SICK", "EARNED", "DUTY"]);
+export const routeStatus = pgEnum("route_status", ["ON_ROUTE", "AT_SCHOOL", "IDLE"]);
+export const auditAction = pgEnum("audit_action", ["CREATE", "UPDATE", "ARCHIVE", "LOGIN", "LOGOUT", "APPROVE", "REJECT", "PRINT", "PAYMENT"]);
+
+const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
+const updatedAt = () => timestamp("updated_at", { withTimezone: true }).notNull().defaultNow();
+const schoolId = () => text("school_id").notNull().references(() => schools.id, { onDelete: "restrict" });
+
+/* ---------- platform ---------- */
+export const schools = pgTable("schools", {
+  id: text("id").primaryKey(),
+  code: text("code").notNull(),
+  name: text("name").notNull(),
+  timezone: text("timezone").notNull().default("Asia/Kolkata"),
+  status: lifecycle("status").notNull().default("ACTIVE"),
+  createdAt: createdAt(),
+}, (t) => [
+  uniqueIndex("schools_code_uq").on(sql`lower(${t.code})`),
+  check("schools_name_len", sql`char_length(${t.name}) between 1 and 150`),
+]);
+
+export const users = pgTable("users", {
+  id: text("id").primaryKey(),
+  email: text("email").notNull(),
+  fullName: text("full_name").notNull(),
+  /** scrypt hash (see modules/auth/password.ts); null = cannot sign in with a password */
+  passwordHash: text("password_hash"),
+  status: lifecycle("status").notNull().default("ACTIVE"),
+  lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (t) => [uniqueIndex("users_email_uq").on(sql`lower(${t.email})`)]);
+
+export const schoolMemberships = pgTable("school_memberships", {
+  id: text("id").primaryKey(),
+  schoolId: schoolId(),
+  userId: text("user_id").notNull().references(() => users.id, { onDelete: "restrict" }),
+  role: schoolRole("role").notNull(),
+  title: text("title").notNull().default(""),
+  /** TEACHER / STAFF / PRINCIPAL / ACCOUNTANT: the linked staff record */
+  staffId: text("staff_id").references(() => staff.id, { onDelete: "restrict" }),
+  status: lifecycle("status").notNull().default("ACTIVE"),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("memberships_school_user_uq").on(t.schoolId, t.userId)]);
+
+/** PARENT: linked children. STUDENT: own record. */
+export const userStudentLinks = pgTable("user_student_links", {
+  schoolId: schoolId(),
+  userId: text("user_id").notNull().references(() => users.id, { onDelete: "restrict" }),
+  studentId: text("student_id").notNull().references(() => students.id, { onDelete: "restrict" }),
+}, (t) => [primaryKey({ columns: [t.userId, t.studentId] })]);
+
+export const sessions = pgTable("sessions", {
+  id: text("id").primaryKey(),
+  schoolId: schoolId(),
+  userId: text("user_id").notNull().references(() => users.id, { onDelete: "restrict" }),
+  /** SHA-256 of the bearer token; the token itself is never stored */
+  tokenHash: text("token_hash").notNull(),
+  createdAt: createdAt(),
+  lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  ip: text("ip"),
+  userAgent: text("user_agent"),
+}, (t) => [
+  uniqueIndex("sessions_token_hash_uq").on(t.tokenHash),
+  check("sessions_expiry_after_creation", sql`${t.expiresAt} > ${t.createdAt}`),
+]);
+
+/** Per-school monotonic counters (receipt numbers etc.); row lock serialises allocation. */
+export const counters = pgTable("counters", {
+  schoolId: schoolId(),
+  key: text("key").notNull(),
+  value: integer("value").notNull().default(0),
+}, (t) => [primaryKey({ columns: [t.schoolId, t.key] })]);
+
+export const auditEvents = pgTable("audit_events", {
+  id: text("id").primaryKey(),
+  schoolId: schoolId(),
+  at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+  actorUserId: text("actor_user_id").references(() => users.id, { onDelete: "restrict" }),
+  actor: text("actor").notNull(),
+  action: auditAction("action").notNull(),
+  entity: text("entity").notNull(),
+  entityId: text("entity_id"),
+  /** Identifiers only — no admission/enrollment numbers (SRS NEW-PRIV-02) */
+  summary: text("summary").notNull(),
+  ip: text("ip"),
+}, (t) => [index("audit_school_at_idx").on(t.schoolId, t.at)]);
+
+/* ---------- academics ---------- */
+export const academicYears = pgTable("academic_years", {
+  id: text("id").primaryKey(),
+  schoolId: schoolId(),
+  label: text("label").notNull(),
+  startDate: date("start_date", { mode: "string" }).notNull(),
+  endDate: date("end_date", { mode: "string" }).notNull(),
+  status: lifecycle("status").notNull().default("ACTIVE"),
+  isCurrent: boolean("is_current").notNull().default(false),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (t) => [
+  uniqueIndex("academic_years_label_uq").on(t.schoolId, t.label),
+  uniqueIndex("academic_years_one_current_uq").on(t.schoolId).where(sql`${t.isCurrent}`),
+  check("academic_years_dates", sql`${t.startDate} < ${t.endDate}`),
+]);
+
+export const grades = pgTable("grades", {
+  id: text("id").primaryKey(),
+  schoolId: schoolId(),
+  academicYearId: text("academic_year_id").notNull().references(() => academicYears.id, { onDelete: "restrict" }),
+  name: text("name").notNull(),
+  displayOrder: integer("display_order").notNull(),
+  status: lifecycle("status").notNull().default("ACTIVE"),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (t) => [
+  uniqueIndex("grades_name_uq").on(t.academicYearId, sql`lower(${t.name})`),
+  check("grades_order_nonneg", sql`${t.displayOrder} >= 0`),
+]);
+
+export const sections = pgTable("sections", {
+  id: text("id").primaryKey(),
+  schoolId: schoolId(),
+  academicYearId: text("academic_year_id").notNull().references(() => academicYears.id, { onDelete: "restrict" }),
+  gradeId: text("grade_id").notNull().references(() => grades.id, { onDelete: "restrict" }),
+  name: text("name").notNull(),
+  room: text("room").notNull().default(""),
+  capacity: integer("capacity").notNull().default(40),
+  status: lifecycle("status").notNull().default("ACTIVE"),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (t) => [
+  uniqueIndex("sections_name_uq").on(t.gradeId, sql`lower(${t.name})`),
+  check("sections_capacity_pos", sql`${t.capacity} > 0`),
+]);
+
+export const subjects = pgTable("subjects", {
+  id: text("id").primaryKey(),
+  schoolId: schoolId(),
+  academicYearId: text("academic_year_id").notNull().references(() => academicYears.id, { onDelete: "restrict" }),
+  code: text("code").notNull(),
+  name: text("name").notNull(),
+  kind: subjectKind("kind").notNull().default("CORE"),
+  status: lifecycle("status").notNull().default("ACTIVE"),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (t) => [uniqueIndex("subjects_code_uq").on(t.academicYearId, sql`upper(${t.code})`)]);
+
+/* ---------- students & guardians ---------- */
+export const students = pgTable("students", {
+  id: text("id").primaryKey(),
+  schoolId: schoolId(),
+  fullName: text("full_name").notNull(),
+  admissionNumber: text("admission_number").notNull(),
+  dateOfBirth: date("date_of_birth", { mode: "string" }),
+  gender: gender("gender").notNull(),
+  bloodGroup: text("blood_group"),
+  address: text("address"),
+  city: text("city"),
+  admissionDate: date("admission_date", { mode: "string" }).notNull(),
+  status: lifecycle("status").notNull().default("ACTIVE"),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (t) => [
+  uniqueIndex("students_admission_number_uq").on(t.schoolId, sql`lower(${t.admissionNumber})`),
+  check("students_name_len", sql`char_length(${t.fullName}) between 1 and 150`),
+  check("students_admission_number_pattern", sql`${t.admissionNumber} ~ '^[A-Za-z0-9/_-]{1,40}$'`),
+]);
+
+export const guardians = pgTable("guardians", {
+  id: text("id").primaryKey(),
+  schoolId: schoolId(),
+  fullName: text("full_name").notNull(),
+  email: text("email"),
+  phone: text("phone"),
+  occupation: text("occupation"),
+  status: lifecycle("status").notNull().default("ACTIVE"),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (t) => [check("guardians_name_len", sql`char_length(${t.fullName}) between 1 and 150`)]);
+
+export const studentGuardians = pgTable("student_guardians", {
+  schoolId: schoolId(),
+  studentId: text("student_id").notNull().references(() => students.id, { onDelete: "restrict" }),
+  guardianId: text("guardian_id").notNull().references(() => guardians.id, { onDelete: "restrict" }),
+  relationship: guardianRelationship("relationship").notNull(),
+  isPrimary: boolean("is_primary").notNull().default(false),
+  status: lifecycle("status").notNull().default("ACTIVE"),
+}, (t) => [
+  primaryKey({ columns: [t.studentId, t.guardianId] }),
+  uniqueIndex("student_guardians_one_primary_uq").on(t.studentId).where(sql`${t.isPrimary} and ${t.status} = 'ACTIVE'`),
+]);
+
+export const enrollments = pgTable("enrollments", {
+  id: text("id").primaryKey(),
+  schoolId: schoolId(),
+  studentId: text("student_id").notNull().references(() => students.id, { onDelete: "restrict" }),
+  academicYearId: text("academic_year_id").notNull().references(() => academicYears.id, { onDelete: "restrict" }),
+  gradeId: text("grade_id").notNull().references(() => grades.id, { onDelete: "restrict" }),
+  sectionId: text("section_id").notNull().references(() => sections.id, { onDelete: "restrict" }),
+  enrollmentNumber: text("enrollment_number").notNull(),
+  rollNumber: integer("roll_number").notNull(),
+  startDate: date("start_date", { mode: "string" }).notNull(),
+  endDate: date("end_date", { mode: "string" }),
+  status: enrollmentStatus("status").notNull().default("ACTIVE"),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (t) => [
+  uniqueIndex("enrollments_number_uq").on(t.schoolId, t.enrollmentNumber),
+  uniqueIndex("enrollments_one_active_uq").on(t.studentId).where(sql`${t.status} = 'ACTIVE'`),
+  index("enrollments_section_idx").on(t.sectionId, t.status),
+  check("enrollments_dates", sql`${t.endDate} is null or ${t.endDate} >= ${t.startDate}`),
+  check("enrollments_closed_has_end", sql`${t.status} = 'ACTIVE' or ${t.endDate} is not null`),
+]);
+
+/* ---------- people ---------- */
+export const departments = pgTable("departments", {
+  id: text("id").primaryKey(),
+  schoolId: schoolId(),
+  name: text("name").notNull(),
+  status: lifecycle("status").notNull().default("ACTIVE"),
+}, (t) => [uniqueIndex("departments_name_uq").on(t.schoolId, sql`lower(${t.name})`)]);
+
+export const designations = pgTable("designations", {
+  id: text("id").primaryKey(),
+  schoolId: schoolId(),
+  name: text("name").notNull(),
+  status: lifecycle("status").notNull().default("ACTIVE"),
+}, (t) => [uniqueIndex("designations_name_uq").on(t.schoolId, sql`lower(${t.name})`)]);
+
+export const staff = pgTable("staff", {
+  id: text("id").primaryKey(),
+  schoolId: schoolId(),
+  staffCode: text("staff_code").notNull(),
+  fullName: text("full_name").notNull(),
+  gender: gender("gender").notNull(),
+  employmentType: text("employment_type").notNull().default("PERMANENT"),
+  joiningDate: date("joining_date", { mode: "string" }).notNull(),
+  canTeach: boolean("can_teach").notNull().default(false),
+  departmentId: text("department_id").references(() => departments.id, { onDelete: "restrict" }),
+  designationId: text("designation_id").references(() => designations.id, { onDelete: "restrict" }),
+  email: text("email").notNull().default(""),
+  phone: text("phone").notNull().default(""),
+  qualification: text("qualification").notNull().default(""),
+  experienceYears: integer("experience_years").notNull().default(0),
+  monthlySalary: integer("monthly_salary").notNull().default(0),
+  status: lifecycle("status").notNull().default("ACTIVE"),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (t) => [
+  uniqueIndex("staff_code_uq").on(t.schoolId, sql`upper(${t.staffCode})`),
+  check("staff_salary_nonneg", sql`${t.monthlySalary} >= 0`),
+]);
+
+export const teachingAssignments = pgTable("teaching_assignments", {
+  id: text("id").primaryKey(),
+  schoolId: schoolId(),
+  staffId: text("staff_id").notNull().references(() => staff.id, { onDelete: "restrict" }),
+  academicYearId: text("academic_year_id").notNull().references(() => academicYears.id, { onDelete: "restrict" }),
+  sectionId: text("section_id").notNull().references(() => sections.id, { onDelete: "restrict" }),
+  subjectId: text("subject_id").references(() => subjects.id, { onDelete: "restrict" }),
+  responsibility: teachingResponsibility("responsibility").notNull(),
+  status: lifecycle("status").notNull().default("ACTIVE"),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (t) => [
+  uniqueIndex("ta_one_active_combo_uq").on(t.staffId, t.sectionId, sql`coalesce(${t.subjectId}, '')`, t.responsibility).where(sql`${t.status} = 'ACTIVE'`),
+  uniqueIndex("ta_one_class_teacher_uq").on(t.sectionId).where(sql`${t.responsibility} = 'CLASS_TEACHER' and ${t.status} = 'ACTIVE'`),
+  check("ta_subject_teacher_has_subject", sql`${t.responsibility} = 'CLASS_TEACHER' or ${t.subjectId} is not null`),
+  index("ta_staff_idx").on(t.staffId, t.status),
+]);
+
+export const leaveRequests = pgTable("leave_requests", {
+  id: text("id").primaryKey(),
+  schoolId: schoolId(),
+  staffId: text("staff_id").notNull().references(() => staff.id, { onDelete: "restrict" }),
+  fromDate: date("from_date", { mode: "string" }).notNull(),
+  toDate: date("to_date", { mode: "string" }).notNull(),
+  kind: leaveKind("kind").notNull(),
+  reason: text("reason").notNull(),
+  status: decisionStatus("status").notNull().default("PENDING"),
+  createdAt: createdAt(),
+}, (t) => [check("leave_dates", sql`${t.fromDate} <= ${t.toDate}`)]);
+
+/* ---------- timetable ---------- */
+export const timetableSlots = pgTable("timetable_slots", {
+  id: text("id").primaryKey(),
+  schoolId: schoolId(),
+  sectionId: text("section_id").notNull().references(() => sections.id, { onDelete: "restrict" }),
+  day: integer("day").notNull(),
+  period: integer("period").notNull(),
+  subjectId: text("subject_id").notNull().references(() => subjects.id, { onDelete: "restrict" }),
+  staffId: text("staff_id").references(() => staff.id, { onDelete: "restrict" }),
+}, (t) => [
+  uniqueIndex("timetable_section_slot_uq").on(t.sectionId, t.day, t.period),
+  index("timetable_staff_idx").on(t.staffId),
+  check("timetable_day_range", sql`${t.day} between 0 and 6`),
+  check("timetable_period_range", sql`${t.period} between 0 and 11`),
+]);
+
+/* ---------- attendance ---------- */
+export const attendanceEntries = pgTable("attendance_entries", {
+  schoolId: schoolId(),
+  studentId: text("student_id").notNull().references(() => students.id, { onDelete: "restrict" }),
+  sectionId: text("section_id").notNull().references(() => sections.id, { onDelete: "restrict" }),
+  date: date("date", { mode: "string" }).notNull(),
+  mark: attendanceMark("mark").notNull(),
+  recordedBy: text("recorded_by").references(() => users.id, { onDelete: "restrict" }),
+  recordedAt: timestamp("recorded_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  primaryKey({ columns: [t.studentId, t.date] }),
+  index("attendance_section_date_idx").on(t.sectionId, t.date),
+  index("attendance_school_date_idx").on(t.schoolId, t.date),
+]);
+
+export const staffAttendance = pgTable("staff_attendance", {
+  schoolId: schoolId(),
+  staffId: text("staff_id").notNull().references(() => staff.id, { onDelete: "restrict" }),
+  date: date("date", { mode: "string" }).notNull(),
+  mark: attendanceMark("mark").notNull(),
+}, (t) => [primaryKey({ columns: [t.staffId, t.date] }), index("staff_attendance_date_idx").on(t.schoolId, t.date)]);
+
+/* ---------- fees ---------- */
+export const feeComponents = pgTable("fee_components", {
+  id: text("id").primaryKey(),
+  schoolId: schoolId(),
+  name: text("name").notNull(),
+  amount: integer("amount").notNull(),
+  frequency: feeFrequency("frequency").notNull(),
+  optional: boolean("optional").notNull().default(false),
+}, (t) => [check("fee_components_amount_nonneg", sql`${t.amount} >= 0`)]);
+
+export const feeInvoices = pgTable("fee_invoices", {
+  id: text("id").primaryKey(),
+  schoolId: schoolId(),
+  studentId: text("student_id").notNull().references(() => students.id, { onDelete: "restrict" }),
+  installment: text("installment").notNull(),
+  dueDate: date("due_date", { mode: "string" }).notNull(),
+  amount: integer("amount").notNull(),
+  concession: integer("concession").notNull().default(0),
+  paid: integer("paid").notNull().default(0),
+  status: invoiceStatus("status").notNull(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (t) => [
+  index("fee_invoices_student_idx").on(t.studentId),
+  check("fee_invoices_amounts", sql`${t.amount} >= 0 and ${t.concession} between 0 and ${t.amount} and ${t.paid} between 0 and ${t.amount} - ${t.concession}`),
+]);
+
+export const payments = pgTable("payments", {
+  id: text("id").primaryKey(),
+  schoolId: schoolId(),
+  receiptNo: text("receipt_no").notNull(),
+  studentId: text("student_id").notNull().references(() => students.id, { onDelete: "restrict" }),
+  invoiceId: text("invoice_id").notNull().references(() => feeInvoices.id, { onDelete: "restrict" }),
+  amount: integer("amount").notNull(),
+  mode: paymentMode("mode").notNull(),
+  date: date("date", { mode: "string" }).notNull(),
+  collectedBy: text("collected_by").notNull(),
+  collectedByUserId: text("collected_by_user_id").references(() => users.id, { onDelete: "restrict" }),
+  createdAt: createdAt(),
+}, (t) => [
+  uniqueIndex("payments_receipt_uq").on(t.schoolId, t.receiptNo),
+  index("payments_school_date_idx").on(t.schoolId, t.date),
+  check("payments_amount_pos", sql`${t.amount} > 0`),
+]);
+
+/* ---------- examinations ---------- */
+export const exams = pgTable("exams", {
+  id: text("id").primaryKey(),
+  schoolId: schoolId(),
+  academicYearId: text("academic_year_id").notNull().references(() => academicYears.id, { onDelete: "restrict" }),
+  name: text("name").notNull(),
+  term: text("term").notNull(),
+  startDate: date("start_date", { mode: "string" }).notNull(),
+  endDate: date("end_date", { mode: "string" }).notNull(),
+  maxMarks: integer("max_marks").notNull(),
+  status: examStatus("status").notNull().default("SCHEDULED"),
+  createdAt: createdAt(),
+}, (t) => [
+  check("exams_dates", sql`${t.startDate} <= ${t.endDate}`),
+  check("exams_max_pos", sql`${t.maxMarks} > 0`),
+]);
+
+export const examSubjects = pgTable("exam_subjects", {
+  examId: text("exam_id").notNull().references(() => exams.id, { onDelete: "restrict" }),
+  subjectId: text("subject_id").notNull().references(() => subjects.id, { onDelete: "restrict" }),
+  position: integer("position").notNull().default(0),
+}, (t) => [primaryKey({ columns: [t.examId, t.subjectId] })]);
+
+export const examGrades = pgTable("exam_grades", {
+  examId: text("exam_id").notNull().references(() => exams.id, { onDelete: "restrict" }),
+  gradeId: text("grade_id").notNull().references(() => grades.id, { onDelete: "restrict" }),
+}, (t) => [primaryKey({ columns: [t.examId, t.gradeId] })]);
+
+export const examMarks = pgTable("exam_marks", {
+  schoolId: schoolId(),
+  examId: text("exam_id").notNull().references(() => exams.id, { onDelete: "restrict" }),
+  studentId: text("student_id").notNull().references(() => students.id, { onDelete: "restrict" }),
+  subjectId: text("subject_id").notNull().references(() => subjects.id, { onDelete: "restrict" }),
+  obtained: integer("obtained"),
+  max: integer("max").notNull(),
+  updatedBy: text("updated_by").references(() => users.id, { onDelete: "restrict" }),
+  updatedAt: updatedAt(),
+}, (t) => [
+  primaryKey({ columns: [t.examId, t.studentId, t.subjectId] }),
+  check("exam_marks_range", sql`${t.obtained} is null or (${t.obtained} between 0 and ${t.max})`),
+]);
+
+/* ---------- homework ---------- */
+export const homework = pgTable("homework", {
+  id: text("id").primaryKey(),
+  schoolId: schoolId(),
+  sectionId: text("section_id").notNull().references(() => sections.id, { onDelete: "restrict" }),
+  subjectId: text("subject_id").notNull().references(() => subjects.id, { onDelete: "restrict" }),
+  title: text("title").notNull(),
+  description: text("description").notNull().default(""),
+  assignedOn: date("assigned_on", { mode: "string" }).notNull(),
+  dueDate: date("due_date", { mode: "string" }).notNull(),
+  assignedBy: text("assigned_by").notNull().references(() => staff.id, { onDelete: "restrict" }),
+  createdAt: createdAt(),
+}, (t) => [
+  index("homework_section_idx").on(t.sectionId),
+  check("homework_due_after_assigned", sql`${t.dueDate} >= ${t.assignedOn}`),
+]);
+
+export const homeworkSubmissions = pgTable("homework_submissions", {
+  homeworkId: text("homework_id").notNull().references(() => homework.id, { onDelete: "restrict" }),
+  studentId: text("student_id").notNull().references(() => students.id, { onDelete: "restrict" }),
+  submittedAt: timestamp("submitted_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.homeworkId, t.studentId] })]);
+
+/* ---------- communication & workflow ---------- */
+export const notices = pgTable("notices", {
+  id: text("id").primaryKey(),
+  schoolId: schoolId(),
+  title: text("title").notNull(),
+  body: text("body").notNull(),
+  category: noticeCategory("category").notNull(),
+  audience: jsonb("audience").$type<("ALL" | "PARENTS" | "STUDENTS" | "STAFF")[]>().notNull(),
+  date: date("date", { mode: "string" }).notNull(),
+  author: text("author").notNull(),
+  pinned: boolean("pinned").notNull().default(false),
+  createdBy: text("created_by").references(() => users.id, { onDelete: "restrict" }),
+  createdAt: createdAt(),
+});
+
+export const approvals = pgTable("approvals", {
+  id: text("id").primaryKey(),
+  schoolId: schoolId(),
+  type: approvalType("type").notNull(),
+  title: text("title").notNull(),
+  requestedBy: text("requested_by").notNull(),
+  requestedAt: timestamp("requested_at", { withTimezone: true }).notNull().defaultNow(),
+  details: text("details").notNull().default(""),
+  amount: integer("amount"),
+  status: decisionStatus("status").notNull().default("PENDING"),
+  priority: priority("priority").notNull().default("NORMAL"),
+  /** Optional link to the record the decision applies to (e.g. leave_request) */
+  refType: text("ref_type"),
+  refId: text("ref_id"),
+  decidedBy: text("decided_by").references(() => users.id, { onDelete: "restrict" }),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+  note: text("note"),
+});
+
+export const admissions = pgTable("admissions", {
+  id: text("id").primaryKey(),
+  schoolId: schoolId(),
+  applicantName: text("applicant_name").notNull(),
+  gradeApplied: text("grade_applied").notNull(),
+  guardianName: text("guardian_name").notNull(),
+  phone: text("phone").notNull(),
+  stage: admissionStage("stage").notNull().default("INQUIRY"),
+  source: admissionSource("source").notNull(),
+  createdAt: date("created_at", { mode: "string" }).notNull(),
+  score: integer("score"),
+}, (t) => [check("admissions_score_range", sql`${t.score} is null or ${t.score} between 0 and 100`)]);
+
+export const calendarEvents = pgTable("calendar_events", {
+  id: text("id").primaryKey(),
+  schoolId: schoolId(),
+  title: text("title").notNull(),
+  date: date("date", { mode: "string" }).notNull(),
+  endDate: date("end_date", { mode: "string" }),
+  kind: calendarKind("kind").notNull(),
+}, (t) => [check("calendar_dates", sql`${t.endDate} is null or ${t.endDate} >= ${t.date}`)]);
+
+/* ---------- library & transport ---------- */
+export const books = pgTable("books", {
+  id: text("id").primaryKey(),
+  schoolId: schoolId(),
+  title: text("title").notNull(),
+  author: text("author").notNull(),
+  category: text("category").notNull(),
+  copies: integer("copies").notNull(),
+  available: integer("available").notNull(),
+  isbn: text("isbn").notNull(),
+}, (t) => [check("books_available_range", sql`${t.available} between 0 and ${t.copies}`)]);
+
+export const bookIssues = pgTable("book_issues", {
+  id: text("id").primaryKey(),
+  schoolId: schoolId(),
+  bookId: text("book_id").notNull().references(() => books.id, { onDelete: "restrict" }),
+  studentId: text("student_id").notNull().references(() => students.id, { onDelete: "restrict" }),
+  issuedOn: date("issued_on", { mode: "string" }).notNull(),
+  dueOn: date("due_on", { mode: "string" }).notNull(),
+  returnedOn: date("returned_on", { mode: "string" }),
+});
+
+export const transportRoutes = pgTable("transport_routes", {
+  id: text("id").primaryKey(),
+  schoolId: schoolId(),
+  name: text("name").notNull(),
+  vehicleNo: text("vehicle_no").notNull(),
+  driver: text("driver").notNull(),
+  driverPhone: text("driver_phone").notNull(),
+  stops: jsonb("stops").$type<{ name: string; time: string }[]>().notNull(),
+  capacity: integer("capacity").notNull(),
+  students: integer("students").notNull().default(0),
+  status: routeStatus("status").notNull().default("IDLE"),
+});

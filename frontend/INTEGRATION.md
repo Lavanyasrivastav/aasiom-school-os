@@ -1,6 +1,6 @@
 # Backend integration guide
 
-This guide is for the developer building the NestJS backend. The frontend never calls `fetch` from a page. **All data goes through one object, `api`, in `src/lib/api/`.** To connect the backend, you only change files in that folder.
+The NestJS backend lives in [`../backend`](../backend/README.md) and implements every call below. The frontend never calls `fetch` from a page. **All data goes through one object, `api`, in `src/lib/api/`.** To connect the backend, you only change files in that folder.
 
 ## 1. Switch from demo data to the API
 
@@ -41,36 +41,36 @@ List calls take `{ page, pageSize, q, ...filters }` and expect `{ items, total, 
 
 ## 3. Endpoint map
 
-✔ = exists in the backend today (SRS, commit 59a227d). ✚ = proposed path for a module that is not built yet. You can rename these paths; only `http.ts` changes.
+All paths below are served by `../backend` (✔). Paths can still be renamed; only `http.ts` changes.
 
 | Frontend call | Method & path | Status |
 |---|---|---|
-| `auth.signIn` | `POST /auth/session` `{email,password,role}` | ✔ session exists; credential sign-in pending (SD-008) |
-| `academics.structure` | `GET /academics/structure` → `{years, grades, sections(+label,strength,classTeacher), subjects}` | ✔ (+ counts) |
-| `students.list` | `GET /students?q&gradeId&sectionId&status&page&pageSize` | ✔ (+ view fields) |
-| `students.get` | `GET /students/:id/profile` (+ guardians, enrollments, invoices, payments, results, attendanceDays, homework, timetable) | ✔ / ✚ |
-| `students.create` | `POST /students` → `POST /students/:id/guardians` → `POST /students/:id/enrollments` | ✔ |
-| `staff.list / get` | `GET /staff`, `GET /staff/:id` (+ assignments, timetable, leaves) | ✔ / ✚ |
+| `auth.signIn` / `me` / `signOut` | `POST /auth/session` `{email,password,role}` · `GET /auth/me` · `DELETE /auth/session` | ✔ |
+| `academics.structure` | `GET /academics/structure` → `{years, grades, sections(+label,strength,classTeacher), subjects}` | ✔ |
+| `students.list` | `GET /students?q&gradeId&sectionId&status&page&pageSize` | ✔ |
+| `students.get` | `GET /students/:id/profile` (+ guardians, enrollments, invoices, payments, results, attendanceDays, homework, timetable) | ✔ |
+| `students.create` | `POST /students` (student + guardian + enrollment in one transaction) | ✔ |
+| `staff.list / get` | `GET /staff`, `GET /staff/:id` (+ assignments, timetable, leaves) | ✔ |
 | `staff.departments / designations` | `GET /departments`, `GET /designations` | ✔ |
-| `staff.leaves` | `GET /staff/leaves` | ✚ |
-| `attendance.roster / save / overview` | `GET/POST /attendance/sections/:id?date`, `GET /attendance/overview` | ✚ (G04/G05) |
-| `fees.*` | `/fees/summary`, `/fees/invoices`, `/fees/payments` (GET/POST), `/fees/components` | ✚ (G01–G03) |
-| `exams.*` | `/exams`, `/exams/:id/marks` (GET/PATCH), `/exams/:id/results` | ✚ (G06/G07) |
-| `timetable.*` | `/timetable/sections/:id`, `/timetable/staff/:id` | ✚ |
-| `homework.*` | `GET/POST /homework` | ✚ |
-| `notices.*` | `GET/POST /notices` | ✚ |
-| `approvals.*` | `GET /approvals`, `POST /approvals/:id/decision` | ✚ |
-| `admissions.*` | `GET/POST /admissions`, `PATCH /admissions/:id` | ✚ |
-| `calendar.events` | `GET /calendar/events` | ✚ (NEW-ADM-02) |
-| `library.*`, `transport.*` | `/library/books`, `/library/issues`, `/transport/routes` | ✚ |
-| `audit.list` | `GET /audit-events` | ✔ audit:read |
-| `dashboard.summary` | `GET /dashboard/summary` | ✚ |
+| `staff.leaves` | `GET /staff/leaves` | ✔ |
+| `attendance.roster / save / overview` | `GET/POST /attendance/sections/:id?date`, `GET /attendance/overview` | ✔ |
+| `fees.*` | `/fees/summary`, `/fees/invoices`, `/fees/payments` (GET/POST), `/fees/components` | ✔ |
+| `exams.*` | `/exams`, `/exams/:id/marks` (GET/PATCH), `/exams/:id/results` | ✔ |
+| `timetable.*` | `/timetable/sections/:id`, `/timetable/staff/:id` | ✔ |
+| `homework.*` | `GET/POST /homework` | ✔ |
+| `notices.*` | `GET/POST /notices` | ✔ |
+| `approvals.*` | `GET /approvals`, `POST /approvals/:id/decision` | ✔ |
+| `admissions.*` | `GET/POST /admissions`, `PATCH /admissions/:id` | ✔ |
+| `calendar.events` | `GET /calendar/events` | ✔ |
+| `library.*`, `transport.*` | `/library/books`, `/library/issues`, `/transport/routes` | ✔ |
+| `audit.list` | `GET /audit-events` | ✔ |
+| `dashboard.summary` | `GET /dashboard/summary` | ✔ |
 
 ## 4. Roles and access
 
-- Roles used by the UI: `SCHOOL_ADMIN`, `PRINCIPAL`, `TEACHER`, `ACCOUNTANT`, `STAFF`, `PARENT`, `STUDENT`. The backend has only the first three today. The others are proposals that need school approval.
-- `src/lib/nav.ts` sets which menu items and routes each role sees. It is only a UX guard. **The backend must still enforce permissions** (PermissionGuard, fail-closed).
-- The session user's `linkedIds` holds the staff id for a teacher, the linked students for a parent, and the student's own id for a student. The UI uses it to scope "my" data. The backend must scope the same way.
+- Roles used by the UI: `SCHOOL_ADMIN`, `PRINCIPAL`, `TEACHER`, `ACCOUNTANT`, `STAFF`, `PARENT`, `STUDENT`. The backend implements all seven; the non-admin permissions follow the SRS *proposal* and need school approval (see `backend/src/common/permissions.ts`).
+- `src/lib/nav.ts` sets which menu items and routes each role sees. It is only a UX guard; the backend enforces permissions itself (deny-by-default guard).
+- The session user's `linkedIds` holds the staff id for a teacher, the linked students for a parent, and the student's own id for a student. The UI uses it to scope "my" data, and the backend scopes the same way.
 
 ## 5. Mock-only pieces to replace
 
@@ -78,4 +78,4 @@ These currently work only in demo mode:
 
 - `auth.demoUsers` and the "Preview as role" switcher (hidden automatically when the mock is off).
 - The notification bell, message threads and broadcast send (static demo content in `AppShell.tsx` and `communication/page.tsx`).
-- Settings forms (master data, permissions, users, integrations) and the staff, section and calendar "Add" modals. They show a toast but are not wired to the API yet. Add endpoints and call them from those components.
+- Settings forms (master data, permissions, users, integrations) and the staff, section and calendar "Add" modals. They show a toast but are not wired yet. The endpoints exist (`POST /staff`, `POST /academics/sections`, `POST /calendar/events`, `POST /users`, …, see `backend/README.md`); call them from those components.

@@ -94,6 +94,9 @@ export const mockApi = {
       return wait({ ...roleUsers[role] }, 650);
     },
     demoUsers: async () => wait(roleUsers, 0),
+    /** Current session user, or null when signed out. In mock mode the session lives in localStorage. */
+    me: async (): Promise<SessionUser | null> => null,
+    signOut: async () => wait(undefined as void, 0),
   },
 
   academics: {

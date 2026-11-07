@@ -1,0 +1,271 @@
+/* Copied from frontend/src/lib/types.ts — the shapes of the synthetic seed dataset. */
+export type LifecycleStatus = "ACTIVE" | "INACTIVE";
+
+export type Role =
+  | "SCHOOL_ADMIN"
+  | "PRINCIPAL"
+  | "TEACHER"
+  | "ACCOUNTANT"
+  | "STAFF"
+  | "PARENT"
+  | "STUDENT";
+
+export interface SessionUser {
+  id: string;
+  name: string;
+  email: string;
+  role: Role;
+  title: string;
+  /** For PARENT: linked student ids. For STUDENT: own id. For TEACHER: staff id. */
+  linkedIds?: string[];
+}
+
+/* ---------- Academics (verified in backend) ---------- */
+export interface AcademicYear {
+  id: string;
+  label: string;
+  startDate: string;
+  endDate: string;
+  status: LifecycleStatus;
+  isCurrent?: boolean;
+}
+export interface Grade {
+  id: string;
+  academicYearId: string;
+  name: string;
+  displayOrder: number;
+  status: LifecycleStatus;
+}
+export interface Section {
+  id: string;
+  academicYearId: string;
+  gradeId: string;
+  name: string;
+  room: string;
+  capacity: number;
+  status: LifecycleStatus;
+}
+export interface Subject {
+  id: string;
+  academicYearId: string;
+  code: string;
+  name: string;
+  kind: "CORE" | "LANGUAGE" | "ELECTIVE" | "ACTIVITY";
+  status: LifecycleStatus;
+}
+
+/* ---------- Students (verified) ---------- */
+export type GuardianRelationship = "MOTHER" | "FATHER" | "GUARDIAN" | "OTHER";
+export type EnrollmentStatus = "ACTIVE" | "COMPLETED" | "WITHDRAWN";
+
+export interface Student {
+  id: string;
+  fullName: string;
+  admissionNumber: string;
+  dateOfBirth: string;
+  status: LifecycleStatus;
+  gender: "M" | "F";
+  bloodGroup: string;
+  category: string;
+  religion: string;
+  address: string;
+  city: string;
+  admissionDate: string;
+}
+export interface Guardian {
+  id: string;
+  fullName: string;
+  email?: string;
+  phone?: string;
+  occupation?: string;
+  status: LifecycleStatus;
+}
+export interface StudentGuardianLink {
+  studentId: string;
+  guardianId: string;
+  relationship: GuardianRelationship;
+  isPrimary: boolean;
+  status: LifecycleStatus;
+}
+export interface Enrollment {
+  id: string;
+  studentId: string;
+  academicYearId: string;
+  gradeId: string;
+  sectionId: string;
+  enrollmentNumber: string;
+  rollNumber: number;
+  startDate: string;
+  endDate?: string;
+  status: EnrollmentStatus;
+}
+
+/* ---------- People (verified) ---------- */
+export interface Department { id: string; name: string; status: LifecycleStatus }
+export interface Designation { id: string; name: string; status: LifecycleStatus }
+export interface Staff {
+  id: string;
+  staffCode: string;
+  fullName: string;
+  gender: "M" | "F";
+  employmentType: string;
+  joiningDate: string;
+  canTeach: boolean;
+  departmentId?: string;
+  designationId?: string;
+  email: string;
+  phone: string;
+  qualification: string;
+  experienceYears: number;
+  monthlySalary: number;
+  status: LifecycleStatus;
+}
+export type Responsibility = "CLASS_TEACHER" | "SUBJECT_TEACHER";
+export interface TeachingAssignment {
+  id: string;
+  staffId: string;
+  academicYearId: string;
+  sectionId: string;
+  subjectId?: string;
+  responsibility: Responsibility;
+  status: LifecycleStatus;
+}
+
+export interface AuditEvent {
+  id: string;
+  at: string;
+  actor: string;
+  action: "CREATE" | "UPDATE" | "ARCHIVE" | "LOGIN" | "APPROVE" | "REJECT" | "PRINT" | "PAYMENT";
+  entity: string;
+  summary: string;
+  ip: string;
+}
+
+/* ---------- Proposed modules ---------- */
+export type AttendanceMark = "P" | "A" | "L" | "H"; // present, absent, late, half-day
+
+export interface FeeInvoice {
+  id: string;
+  studentId: string;
+  installment: string;
+  dueDate: string;
+  amount: number;
+  concession: number;
+  paid: number;
+  status: "PAID" | "PARTIAL" | "PENDING" | "OVERDUE";
+}
+export interface Payment {
+  id: string;
+  receiptNo: string;
+  studentId: string;
+  invoiceId: string;
+  amount: number;
+  mode: "CASH" | "UPI" | "CARD" | "CHEQUE" | "NET_BANKING";
+  date: string;
+  collectedBy: string;
+}
+export interface FeeComponent { id: string; name: string; amount: number; frequency: "ANNUAL" | "TERM" | "ONE_TIME"; optional: boolean }
+
+export interface Exam {
+  id: string;
+  name: string;
+  term: "Term 1" | "Term 2";
+  startDate: string;
+  endDate: string;
+  maxMarks: number;
+  status: "SCHEDULED" | "ONGOING" | "MARKS_ENTRY" | "PUBLISHED";
+}
+export interface MarkEntry { examId: string; studentId: string; subjectId: string; obtained: number | null; max: number }
+
+export interface Notice {
+  id: string;
+  title: string;
+  body: string;
+  category: "ACADEMIC" | "EVENT" | "HOLIDAY" | "FEES" | "GENERAL" | "URGENT";
+  audience: ("ALL" | "PARENTS" | "STUDENTS" | "STAFF")[];
+  date: string;
+  author: string;
+  pinned?: boolean;
+}
+
+export interface Homework {
+  id: string;
+  sectionId: string;
+  subjectId: string;
+  title: string;
+  description: string;
+  assignedOn: string;
+  dueDate: string;
+  assignedBy: string;
+  submitted: number;
+  total: number;
+}
+
+export type ApprovalType = "LEAVE" | "CONCESSION" | "TEACHER_MOVEMENT" | "CERTIFICATE" | "RESULT_PUBLISH" | "USER_ACCESS";
+export interface ApprovalRequest {
+  id: string;
+  type: ApprovalType;
+  title: string;
+  requestedBy: string;
+  requestedAt: string;
+  details: string;
+  amount?: number;
+  status: "PENDING" | "APPROVED" | "REJECTED";
+  priority: "LOW" | "NORMAL" | "HIGH";
+}
+
+export type AdmissionStage = "INQUIRY" | "APPLICATION" | "VERIFICATION" | "DECISION" | "ENROLLED";
+export interface AdmissionApplication {
+  id: string;
+  applicantName: string;
+  gradeApplied: string;
+  guardianName: string;
+  phone: string;
+  stage: AdmissionStage;
+  source: "WALK_IN" | "WEBSITE" | "REFERRAL" | "SOCIAL";
+  createdAt: string;
+  score?: number;
+}
+
+export interface TimetableSlot {
+  sectionId: string;
+  day: number; // 0 = Mon
+  period: number;
+  subjectId: string;
+  staffId: string;
+}
+
+export interface CalendarEvent {
+  id: string;
+  title: string;
+  date: string;
+  endDate?: string;
+  kind: "HOLIDAY" | "EXAM" | "EVENT" | "MEETING" | "DEADLINE";
+}
+
+export interface LeaveRequest {
+  id: string;
+  staffId: string;
+  from: string;
+  to: string;
+  kind: "CASUAL" | "SICK" | "EARNED" | "DUTY";
+  reason: string;
+  status: "PENDING" | "APPROVED" | "REJECTED";
+}
+
+export interface Book { id: string; title: string; author: string; category: string; copies: number; available: number; isbn: string }
+export interface BookIssue { id: string; bookId: string; studentId: string; issuedOn: string; dueOn: string; returnedOn?: string }
+
+export interface TransportRoute {
+  id: string;
+  name: string;
+  vehicleNo: string;
+  driver: string;
+  driverPhone: string;
+  stops: { name: string; time: string }[];
+  capacity: number;
+  students: number;
+  status: "ON_ROUTE" | "AT_SCHOOL" | "IDLE";
+}
+
+export interface Paged<T> { items: T[]; total: number; page: number; pageSize: number }

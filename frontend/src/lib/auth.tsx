@@ -1,7 +1,7 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import type { Role, SessionUser } from "./types";
-import { api } from "./api";
+import { api, USE_MOCK } from "./api";
 
 /**
  * Session handling. In mock mode the session is kept in localStorage.
@@ -24,7 +24,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     try { const raw = localStorage.getItem(KEY); if (raw) setUser(JSON.parse(raw)); } catch { /* ignore */ }
-    setReady(true);
+    if (USE_MOCK) { setReady(true); return; }
+    // With the real backend the cookie is the source of truth: confirm the stored user is still signed in.
+    api.auth.me().then((u) => persist(u)).catch(() => persist(null)).finally(() => setReady(true));
   }, []);
 
   const persist = (u: SessionUser | null) => {
@@ -36,7 +38,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     persist(u);
     return u;
   }, []);
-  const signOut = useCallback(() => persist(null), []);
+  const signOut = useCallback(() => {
+    api.auth.signOut().catch(() => { /* already signed out */ });
+    persist(null);
+  }, []);
   const switchRole = useCallback(async (role: Role) => { const u = await api.auth.signIn("demo@anekant.edu.in", "", role); persist(u); }, []);
 
   return <Ctx.Provider value={{ user, ready, signIn, signOut, switchRole }}>{children}</Ctx.Provider>;

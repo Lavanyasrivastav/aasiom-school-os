@@ -1,0 +1,3 @@
+# embedded PGlite data directory
+.data/
+coverage/

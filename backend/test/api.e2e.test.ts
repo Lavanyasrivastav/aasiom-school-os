@@ -1,0 +1,243 @@
+import "reflect-metadata";
+import { after as afterAll, before as beforeAll, describe, it } from "node:test";
+import { expect } from "expect";
+import type { INestApplication } from "@nestjs/common";
+import { sql } from "drizzle-orm";
+import request from "supertest";
+import { createApp } from "../src/app.factory";
+import { loadConfig } from "../src/config";
+import { openDatabase, type DbHandle } from "../src/database/db";
+import { seed } from "../src/database/seed/seed";
+
+const ORIGIN = "http://localhost:3000";
+const PASSWORD = "Test-pass-2026";
+let app: INestApplication;
+let handle: DbHandle;
+let parentKids: string[] = [];
+
+/** Signs in and returns a helper that sends the session cookie and allowed Origin. */
+async function as(email: string) {
+  const res = await request(app.getHttpServer()).post("/api/v1/auth/session").set("Origin", ORIGIN).send({ email, password: PASSWORD });
+  expect(res.status).toBe(200);
+  const cookie = (res.headers["set-cookie"] as unknown as string[])[0].split(";")[0];
+  const http = app.getHttpServer();
+  return {
+    user: res.body,
+    get: (p: string) => request(http).get("/api/v1" + p).set("Cookie", cookie),
+    post: (p: string, b?: object) => request(http).post("/api/v1" + p).set("Cookie", cookie).set("Origin", ORIGIN).send(b),
+    patch: (p: string, b?: object) => request(http).patch("/api/v1" + p).set("Cookie", cookie).set("Origin", ORIGIN).send(b),
+    del: (p: string) => request(http).delete("/api/v1" + p).set("Cookie", cookie).set("Origin", ORIGIN),
+    raw: { cookie },
+  };
+}
+
+beforeAll(async () => {
+  handle = await openDatabase("pglite:memory");
+  await handle.migrate();
+  await seed(handle.db, { password: PASSWORD, attendanceDays: 5 });
+  app = await createApp(handle.db, loadConfig({ corsOrigins: [ORIGIN], cookieSecure: false }), { logger: false });
+  await app.init();
+});
+afterAll(async () => {
+  await app?.close();
+  await handle?.close();
+});
+
+describe("authentication", () => {
+  it("serves health without a session and rejects everything else", async () => {
+    await request(app.getHttpServer()).get("/api/v1/health").expect(200);
+    const r = await request(app.getHttpServer()).get("/api/v1/students");
+    expect(r.status).toBe(401);
+    expect(r.body.code).toBe("UNAUTHENTICATED");
+  });
+
+  it("signs in with an httpOnly SameSite=Strict cookie and returns the session user", async () => {
+    const res = await request(app.getHttpServer()).post("/api/v1/auth/session").send({ email: "rakesh.joshi@anekant.edu.in", password: PASSWORD, role: "TEACHER" });
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ role: "TEACHER", linkedIds: ["st-004"], name: "Rakesh Joshi" });
+    const cookie = (res.headers["set-cookie"] as unknown as string[])[0];
+    expect(cookie).toMatch(/HttpOnly/);
+    expect(cookie).toMatch(/SameSite=Strict/);
+  });
+
+  it("rejects a wrong password or a role the account does not hold with one generic message", async () => {
+    const bad = await request(app.getHttpServer()).post("/api/v1/auth/session").send({ email: "office@anekant.edu.in", password: "nope" });
+    const role = await request(app.getHttpServer()).post("/api/v1/auth/session").send({ email: "office@anekant.edu.in", password: PASSWORD, role: "SCHOOL_ADMIN" });
+    expect(bad.status).toBe(401);
+    expect(role.status).toBe(401);
+    expect(bad.body.message).toBe(role.body.message);
+  });
+
+  it("locks an account after 5 failures", async () => {
+    const email = "accounts@anekant.edu.in";
+    for (let i = 0; i < 5; i++) await request(app.getHttpServer()).post("/api/v1/auth/session").send({ email, password: "wrong" }).expect(401);
+    const locked = await request(app.getHttpServer()).post("/api/v1/auth/session").send({ email, password: PASSWORD });
+    expect(locked.status).toBe(429);
+  });
+
+  it("revokes the session on sign-out and audits both events", async () => {
+    const s = await as("office@anekant.edu.in");
+    await s.get("/auth/me").expect(200);
+    await s.del("/auth/session").expect(204);
+    await s.get("/auth/me").expect(401);
+    const admin = await as("admin@anekant.edu.in");
+    const audit = (await admin.get("/audit-events")).body as { action: string; actor: string }[];
+    expect(audit.some((a) => a.action === "LOGOUT" && a.actor === "Ganesh Phadtare")).toBe(true);
+    expect(audit.some((a) => a.action === "LOGIN" && a.actor === "Ganesh Phadtare")).toBe(true);
+  });
+
+  it("blocks cookie-authenticated writes from a foreign or missing Origin (CSRF)", async () => {
+    const s = await as("admin@anekant.edu.in");
+    const r = await request(app.getHttpServer()).post("/api/v1/notices").set("Cookie", s.raw.cookie).set("Origin", "https://evil.example")
+      .send({ title: "x", body: "y", category: "GENERAL", audience: ["ALL"] });
+    expect(r.status).toBe(403);
+    const none = await request(app.getHttpServer()).post("/api/v1/notices").set("Cookie", s.raw.cookie).send({ title: "x", body: "y", category: "GENERAL", audience: ["ALL"] });
+    expect(none.status).toBe(403);
+  });
+});
+
+describe("authorisation and record scoping", () => {
+  it("denies routes outside a role's permissions", async () => {
+    const teacher = await as("rakesh.joshi@anekant.edu.in");
+    await teacher.get("/audit-events").expect(403);
+    await teacher.get("/fees/summary").expect(403);
+    const parent = await as("parent@mail.com");
+    await parent.get("/staff").expect(403);
+    await parent.get("/approvals").expect(403);
+  });
+
+  it("limits a parent to their linked children", async () => {
+    const parent = await as("parent@mail.com");
+    parentKids = parent.user.linkedIds;
+    expect(parentKids).toHaveLength(2);
+    const list = await parent.get("/students?pageSize=100");
+    expect(list.body.total).toBe(2);
+    await parent.get(`/students/${parentKids[0]}/profile`).expect(200);
+    const other = await parent.get("/students/stu-0001/profile");
+    expect(other.status).toBe(403);
+    const inv = await parent.get("/fees/invoices?pageSize=100");
+    expect(inv.body.items.length).toBeGreaterThan(0);
+    expect(inv.body.items.every((i: { studentId: string }) => parentKids.includes(i.studentId))).toBe(true);
+  });
+
+  it("shows notices only for the caller's audience", async () => {
+    const parent = await as("parent@mail.com");
+    const notices = (await parent.get("/notices")).body as { audience: string[] }[];
+    expect(notices.length).toBeGreaterThan(0);
+    expect(notices.every((n) => n.audience.includes("ALL") || n.audience.includes("PARENTS"))).toBe(true);
+  });
+
+  it("limits a teacher to assigned sections and hides salaries", async () => {
+    const teacher = await as("rakesh.joshi@anekant.edu.in");
+    const me = (await teacher.get("/staff/st-004")).body;
+    const mySections: string[] = me.assignments.filter((a: { status: string }) => a.status === "ACTIVE").map((a: { sectionId: string }) => a.sectionId);
+    const list = await teacher.get("/students?pageSize=5000");
+    expect(list.body.items.every((s: { enrollment: { sectionId: string } }) => mySections.includes(s.enrollment.sectionId))).toBe(true);
+    await teacher.get("/staff/st-001").expect(403);
+    const staff = (await teacher.get("/staff")).body as Record<string, unknown>[];
+    expect(staff.every((s) => !("monthlySalary" in s))).toBe(true);
+    const other = ["sec-0-A", "sec-1-A", "sec-2-A"].find((s) => !mySections.includes(s))!;
+    await teacher.get(`/attendance/sections/${other}?date=2026-11-06`).expect(403);
+  });
+});
+
+describe("business rules", () => {
+  it("saves attendance once per student and day, writing an audit row", async () => {
+    const admin = await as("admin@anekant.edu.in");
+    const date = "2026-11-02";
+    const before = (await admin.get(`/attendance/sections/sec-12-A?date=${date}`)).body;
+    const marks = Object.fromEntries(before.rows.map((r: { studentId: string }, i: number) => [r.studentId, i === 0 ? "A" : "P"]));
+    await admin.post("/attendance/sections/sec-12-A", { date, marks }).expect(200);
+    await admin.post("/attendance/sections/sec-12-A", { date, marks }).expect(200);
+    const after = (await admin.get(`/attendance/sections/sec-12-A?date=${date}`)).body;
+    expect(after.saved).toBe(true);
+    expect(after.rows[0].mark).toBe("A");
+    await admin.post("/attendance/sections/sec-12-A", { date: "2099-01-01", marks }).expect(400);
+    await admin.post("/attendance/sections/sec-12-A", { date, marks: { "stu-0001": "P" } }).expect(400);
+    const audit = (await admin.get("/audit-events")).body as { entity: string }[];
+    expect(audit[0].entity).toBe("attendance");
+  });
+
+  it("collects fees with gap-free receipt numbers and refuses over-payment", async () => {
+    const acc = await as("principal@anekant.edu.in"); // principal may read fees but not collect
+    await acc.post("/fees/payments", { invoiceId: "x", amount: 1, mode: "CASH" }).expect(403);
+    const admin = await as("admin@anekant.edu.in");
+    const due = (await admin.get("/fees/invoices?status=OVERDUE&pageSize=1")).body.items[0];
+    await admin.post("/fees/payments", { invoiceId: due.id, amount: due.balance + 1, mode: "CASH" }).expect(400);
+    const p1 = (await admin.post("/fees/payments", { invoiceId: due.id, amount: 100, mode: "CASH" }).expect(201)).body;
+    const p2 = (await admin.post("/fees/payments", { invoiceId: due.id, amount: 100, mode: "UPI" }).expect(201)).body;
+    const n = (r: string) => Number(r.split("/").pop());
+    expect(n(p2.receiptNo)).toBe(n(p1.receiptNo) + 1);
+    const inv = (await admin.get(`/fees/invoices?q=${encodeURIComponent(due.admissionNumber)}&pageSize=10`)).body.items.find((i: { id: string }) => i.id === due.id);
+    expect(inv.paid).toBe(due.paid + 200);
+    expect(inv.status).toBe("PARTIAL");
+  });
+
+  it("lets a parent pay only their own children's invoices, online", async () => {
+    const parent = await as("parent@mail.com");
+    const admin = await as("admin@anekant.edu.in");
+    const mine = (await admin.get(`/fees/invoices?studentId=${parentKids[0]}&pageSize=10`)).body.items.find((i: { balance: number }) => i.balance > 0);
+    const other = (await admin.get("/fees/invoices?status=OVERDUE&pageSize=50")).body.items.find((i: { studentId: string }) => !parentKids.includes(i.studentId));
+    await parent.post("/fees/payments", { invoiceId: other.id, amount: 10, mode: "UPI" }).expect(403);
+    if (mine) {
+      await parent.post("/fees/payments", { invoiceId: mine.id, amount: 10, mode: "CASH" }).expect(400);
+      await parent.post("/fees/payments", { invoiceId: mine.id, amount: 10, mode: "UPI" }).expect(201);
+    }
+  });
+
+  it("validates marks and locks published exams", async () => {
+    const admin = await as("admin@anekant.edu.in");
+    const sheet = (await admin.get("/exams/ex-3/marks?sectionId=sec-12-A&subjectId=sub-MAT")).body;
+    const sid = sheet.rows[0].studentId;
+    await admin.patch("/exams/ex-3/marks", { subjectId: "sub-MAT", values: { [sid]: 26 } }).expect(400);
+    await admin.patch("/exams/ex-3/marks", { subjectId: "sub-MAT", values: { [sid]: 24 } }).expect(200);
+    const again = (await admin.get("/exams/ex-3/marks?sectionId=sec-12-A&subjectId=sub-MAT")).body;
+    expect(again.rows[0].obtained).toBe(24);
+    await admin.patch("/exams/ex-2/marks", { subjectId: "sub-MAT", values: { [sid]: 50 } }).expect(409);
+  });
+
+  it("admits a student atomically and rejects duplicate admission numbers", async () => {
+    const office = await as("office@anekant.edu.in");
+    const body = { fullName: "Test Student", admissionNumber: "AES/2026/9001", gender: "F", sectionId: "sec-4-A", guardianName: "Test Guardian", guardianPhone: "+91 9000000000", relationship: "MOTHER" };
+    const r = await office.post("/students", body).expect(201);
+    expect(r.body).toMatchObject({ className: "Class 2 - A", primaryGuardian: { name: "Test Guardian", relationship: "MOTHER" }, enrollment: { status: "ACTIVE" } });
+    const dup = await office.post("/students", { ...body, admissionNumber: "aes/2026/9001" });
+    expect(dup.status).toBe(409);
+    await office.post("/students", { ...body, admissionNumber: "bad number!" }).expect(400);
+    await office.post("/students", { ...body, admissionNumber: "AES/2026/9002", extra: 1 }).expect(400);
+  });
+
+  it("transfers a student by closing the old enrollment and opening the new one together", async () => {
+    const admin = await as("admin@anekant.edu.in");
+    await admin.post("/students/stu-0100/enrollments", { sectionId: "sec-4-B", startDate: "2026-11-01" }).expect(201);
+    const ens = (await admin.get("/students/stu-0100/enrollments")).body as { status: string; sectionId: string; endDate?: string }[];
+    expect(ens.filter((e) => e.status === "ACTIVE")).toHaveLength(1);
+    expect(ens.find((e) => e.status === "ACTIVE")!.sectionId).toBe("sec-4-B");
+    expect(ens.find((e) => e.status === "COMPLETED")!.endDate).toBe("2026-10-31");
+    // the database refuses inactivating a student who is still enrolled
+    const r = await admin.patch("/students/stu-0100", { status: "INACTIVE" });
+    expect(r.status).toBe(409);
+  });
+
+  it("decides an approval once and updates the linked leave request", async () => {
+    const principal = await as("principal@anekant.edu.in");
+    await principal.post("/approvals/ap-1/decision", { decision: "APPROVED" }).expect(201);
+    await principal.post("/approvals/ap-1/decision", { decision: "REJECTED" }).expect(409);
+    const leaves = (await principal.get("/staff/leaves")).body as { id: string; status: string }[];
+    expect(leaves.find((l) => l.id === "lv-1")!.status).toBe("APPROVED");
+  });
+
+  it("keeps the audit trail append-only", async () => {
+    await expect(handle.db.execute(sql`update audit_events set summary = 'tampered'`)).rejects.toThrow();
+    await expect(handle.db.execute(sql`delete from audit_events`)).rejects.toThrow();
+  });
+
+  it("creates user accounts with a password policy and lets them sign in", async () => {
+    const admin = await as("admin@anekant.edu.in");
+    await admin.post("/users", { email: "new.teacher@anekant.edu.in", fullName: "New Teacher", password: "short", role: "TEACHER", staffId: "st-010" }).expect(400);
+    await admin.post("/users", { email: "new.teacher@anekant.edu.in", fullName: "New Teacher", password: PASSWORD, role: "TEACHER" }).expect(400);
+    await admin.post("/users", { email: "new.teacher@anekant.edu.in", fullName: "New Teacher", password: PASSWORD, role: "TEACHER", staffId: "st-010" }).expect(201);
+    const t = await as("new.teacher@anekant.edu.in");
+    expect(t.user).toMatchObject({ role: "TEACHER", linkedIds: ["st-010"] });
+  });
+});

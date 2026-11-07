@@ -1,0 +1,73 @@
+/**
+ * Role → permission matrix.
+ *
+ * SCHOOL_ADMIN holds every permission (verified behaviour in the SRS). The
+ * other rows implement the PROPOSED matrix from SRS Ch. 4.2 and the screens
+ * the frontend shows each role (frontend/src/lib/nav.ts). They are NOT school
+ * approved (decisions G08, G09/Q4, Q5, SD-033) — change them here only.
+ *
+ * Permissions say *what* a role may do. *Which records* it may see (own
+ * children, own sections…) is enforced by ScopeService.
+ */
+import type { Role } from "./context";
+
+export const PERMISSIONS = [
+  "academics:read", "academics:write",
+  "students:read", "students:write",
+  "guardians:read", "guardians:write",
+  "enrollments:write",
+  "staff:read", "staff:write", "staff:salary",
+  "organization:read", "organization:write",
+  "subjects:read", "subjects:write",
+  "teaching:read", "teaching:write",
+  "leaves:read", "leaves:request",
+  "attendance:read", "attendance:write", "attendance:overview",
+  "fees:read", "fees:collect", "fees:pay", "fees:summary",
+  "exams:read", "exams:write",
+  "timetable:read", "timetable:write",
+  "homework:read", "homework:write", "homework:submit",
+  "notices:read", "notices:write",
+  "approvals:read", "approvals:decide",
+  "admissions:read", "admissions:write",
+  "calendar:read", "calendar:write",
+  "library:read", "transport:read",
+  "dashboard:read",
+  "audit:read",
+  "users:read", "users:write",
+] as const;
+export type Permission = (typeof PERMISSIONS)[number];
+
+const COMMON: Permission[] = ["academics:read", "subjects:read", "notices:read", "calendar:read"];
+
+export const ROLE_PERMISSIONS: Record<Role, ReadonlySet<Permission>> = {
+  SCHOOL_ADMIN: new Set(PERMISSIONS),
+  PRINCIPAL: new Set<Permission>([
+    ...COMMON, "students:read", "guardians:read", "staff:read", "staff:salary", "organization:read", "teaching:read",
+    "leaves:read", "attendance:read", "attendance:write", "attendance:overview", "fees:read", "fees:summary",
+    "exams:read", "exams:write", "timetable:read", "timetable:write", "homework:read", "homework:write",
+    "notices:write", "approvals:read", "approvals:decide", "admissions:read", "admissions:write", "calendar:write",
+    "library:read", "transport:read", "dashboard:read", "audit:read", "users:read",
+  ]),
+  TEACHER: new Set<Permission>([
+    ...COMMON, "students:read", "staff:read", "teaching:read", "leaves:request", "attendance:read", "attendance:write",
+    "exams:read", "exams:write", "timetable:read", "homework:read", "homework:write",
+  ]),
+  ACCOUNTANT: new Set<Permission>([
+    ...COMMON, "students:read", "staff:read", "staff:salary", "leaves:request", "attendance:overview", "fees:read",
+    "fees:collect", "fees:summary", "exams:read", "dashboard:read",
+  ]),
+  STAFF: new Set<Permission>([
+    ...COMMON, "students:read", "students:write", "guardians:read", "guardians:write", "enrollments:write",
+    "leaves:request", "timetable:read", "admissions:read", "admissions:write", "library:read", "transport:read",
+  ]),
+  PARENT: new Set<Permission>([
+    ...COMMON, "students:read", "attendance:read", "fees:read", "fees:pay", "exams:read", "timetable:read",
+    "homework:read", "transport:read",
+  ]),
+  STUDENT: new Set<Permission>([
+    ...COMMON, "students:read", "attendance:read", "exams:read", "timetable:read", "homework:read", "homework:submit",
+    "library:read",
+  ]),
+};
+
+export const can = (role: Role, p: Permission) => ROLE_PERMISSIONS[role]?.has(p) ?? false;
