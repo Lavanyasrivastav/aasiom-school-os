@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 /* ------------------------------------------------------------------
-   Design tokens — Anekant School OS
+   Design tokens — IOS School OS
    Colors are space-separated RGB so Tailwind opacity modifiers work.
 ------------------------------------------------------------------- */
 :root {
@@ -16,7 +16,7 @@
   --muted: 84 96 120;
   --subtle: 140 150 170;
 
-  --brand: 19 41 75;        /* Anekant navy */
+  --brand: 19 41 75;        /* IOS navy */
   --brand-2: 30 64 120;
   --primary: 59 91 219;
   --primary-fg: 255 255 255;

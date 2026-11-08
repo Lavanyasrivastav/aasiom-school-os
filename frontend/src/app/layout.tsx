@@ -7,8 +7,8 @@ const sans = Inter({ subsets: ["latin"], variable: "--font-sans", display: "swap
 const display = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-display", weight: ["500", "600", "700", "800"], display: "swap" });
 
 export const metadata: Metadata = {
-  title: { default: "Anekant School OS", template: "%s · Anekant School OS" },
-  description: "One integrated platform for every role and every process at Anekant Education Society.",
+  title: { default: "IOS Jaysingpur · School OS", template: "%s · IOS Jaysingpur" },
+  description: "School management portal of International Olympiad School, Jaysingpur (Shivar Education Society).",
   icons: { icon: "/favicon.svg" },
 };
 export const viewport: Viewport = {

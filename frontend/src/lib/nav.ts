@@ -1,5 +1,5 @@
 import {
-  BarChart3, BookOpen, Bus, CalendarDays, CalendarRange, CheckCircle2, ClipboardCheck, FileText, GraduationCap,
+  BarChart3, BookOpen, School, Bus, CalendarDays, CalendarRange, CheckCircle2, ClipboardCheck, FileText, GraduationCap,
   LayoutDashboard, Library, Megaphone, NotebookPen, Settings, ShieldCheck, UserPlus, Users, Wallet, type LucideIcon,
 } from "lucide-react";
 import type { Role } from "./types";
@@ -15,6 +15,7 @@ export const NAV: NavGroup[] = [
     { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, roles: ALL },
     { href: "/approvals", label: "Approvals", icon: CheckCircle2, roles: MGMT, badgeKey: "approvals" },
     { href: "/calendar", label: "Calendar", icon: CalendarDays, roles: ALL },
+    { href: "/school", label: "About IOS", icon: School, roles: ALL },
   ]},
   { label: "People", items: [
     { href: "/admissions", label: "Admissions", icon: UserPlus, roles: [...MGMT, "STAFF"], badgeKey: "admissions" },

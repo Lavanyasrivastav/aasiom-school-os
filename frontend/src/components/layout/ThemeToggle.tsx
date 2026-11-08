@@ -10,7 +10,7 @@ export function ThemeToggle({ className }: { className?: string }) {
   useEffect(() => setMounted(true), []);
   const dark = mounted && resolvedTheme === "dark";
   return (
-    <button
+    <button suppressHydrationWarning
       onClick={() => setTheme(dark ? "light" : "dark")}
       className={cn("relative grid h-9 w-9 place-items-center rounded-xl text-muted transition hover:bg-surface-2 hover:text-fg", className)}
       aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
@@ -30,7 +30,7 @@ export function ThemeSegment() {
   return (
     <div className="grid grid-cols-3 gap-1 rounded-xl border bg-surface-2 p-1">
       {opts.map(({ v, i: I, l }) => (
-        <button key={v} onClick={() => setTheme(v)} className={cn("flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition", mounted && theme === v ? "bg-surface text-fg shadow-sm" : "text-muted hover:text-fg")}>
+        <button suppressHydrationWarning key={v} onClick={() => setTheme(v)} className={cn("flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition", mounted && theme === v ? "bg-surface text-fg shadow-sm" : "text-muted hover:text-fg")}>
           <I className="h-3.5 w-3.5" />{l}
         </button>
       ))}

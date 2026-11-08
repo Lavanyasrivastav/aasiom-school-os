@@ -1,6 +1,6 @@
-# Anekant School OS (ERP)
+# IOS School OS (ERP)
 
-The school ERP for Anekant Education Society, built by AASIOM Technologies.
+The school ERP for Shivar Education Society, built by AASIOM Technologies.
 
 | Folder | What it is |
 |---|---|
@@ -19,6 +19,6 @@ printf 'NEXT_PUBLIC_API_BASE_URL=http://localhost:4000\nNEXT_PUBLIC_USE_MOCK=fal
 npm run dev
 ```
 
-Sign in as `admin@anekant.edu.in` with password `Anekant@2026`. The other demo accounts are listed in [backend/README.md](backend/README.md#demo-accounts).
+Sign in as `admin@iosjaysingpur.in` with password `Ios@2026`. The other demo accounts are listed in [backend/README.md](backend/README.md#demo-accounts).
 
 All bundled data is synthetic. Read the security notes in `backend/README.md` before using real data.

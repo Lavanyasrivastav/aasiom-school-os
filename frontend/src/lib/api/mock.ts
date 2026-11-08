@@ -67,13 +67,13 @@ const pageOf = <T,>(items: T[], page = 1, pageSize = 25): Paged<T> =>
   ({ items: items.slice((page - 1) * pageSize, page * pageSize), total: items.length, page, pageSize });
 
 const roleUsers: Record<Role, SessionUser> = {
-  SCHOOL_ADMIN: { id: "u-admin", name: "Admin Office", email: "admin@anekant.edu.in", role: "SCHOOL_ADMIN", title: "School Administrator" },
-  PRINCIPAL: { id: "u-principal", name: "Dr. Meera Kulkarni", email: "principal@anekant.edu.in", role: "PRINCIPAL", title: "Principal" },
-  TEACHER: { id: "u-teacher", name: "Rakesh Joshi", email: "rakesh.joshi@anekant.edu.in", role: "TEACHER", title: "HOD Mathematics", linkedIds: ["st-004"] },
-  ACCOUNTANT: { id: "u-acc", name: "Pravin Lunawat", email: "accounts@anekant.edu.in", role: "ACCOUNTANT", title: "Accountant" },
-  STAFF: { id: "u-staff", name: "Ganesh Phadtare", email: "office@anekant.edu.in", role: "STAFF", title: "Office Clerk" },
+  SCHOOL_ADMIN: { id: "u-admin", name: "Admin Office", email: "admin@iosjaysingpur.in", role: "SCHOOL_ADMIN", title: "School Administrator" },
+  PRINCIPAL: { id: "u-principal", name: "Mrs. Amrita Chougule", email: "principal@iosjaysingpur.in", role: "PRINCIPAL", title: "Principal" },
+  TEACHER: { id: "u-teacher", name: "Rakesh Joshi", email: "rakesh.joshi@iosjaysingpur.in", role: "TEACHER", title: "HOD Mathematics", linkedIds: ["st-004"] },
+  ACCOUNTANT: { id: "u-acc", name: "Pravin Lunawat", email: "accounts@iosjaysingpur.in", role: "ACCOUNTANT", title: "Accountant" },
+  STAFF: { id: "u-staff", name: "Ganesh Phadtare", email: "office@iosjaysingpur.in", role: "STAFF", title: "Office Clerk" },
   PARENT: { id: "u-parent", name: "", email: "parent@mail.com", role: "PARENT", title: "Parent", linkedIds: [] },
-  STUDENT: { id: "u-student", name: "", email: "student@anekant.edu.in", role: "STUDENT", title: "Student", linkedIds: [] },
+  STUDENT: { id: "u-student", name: "", email: "student@iosjaysingpur.in", role: "STUDENT", title: "Student", linkedIds: [] },
 };
 // Parent/student demo accounts are wired to a real record in the dataset
 {
@@ -147,7 +147,7 @@ export const mockApi = {
       const exists = D.students.some((s) => s.admissionNumber.toLowerCase() === input.admissionNumber.toLowerCase());
       if (exists) throw new Error("Admission number already exists in this school");
       const id = `stu-${String(D.students.length + 1).padStart(4, "0")}`;
-      const st: Student = { id, fullName: input.fullName, admissionNumber: input.admissionNumber, dateOfBirth: input.dateOfBirth ?? "", status: "ACTIVE", gender: input.gender, bloodGroup: "—", category: "—", religion: "—", address: "—", city: "Baramati", admissionDate: D.TODAY };
+      const st: Student = { id, fullName: input.fullName, admissionNumber: input.admissionNumber, dateOfBirth: input.dateOfBirth ?? "", status: "ACTIVE", gender: input.gender, bloodGroup: "—", category: "—", religion: "—", address: "—", city: "Jaysingpur", admissionDate: D.TODAY };
       D.students.push(st); studentById.set(id, st);
       const g: Guardian = { id: `gu-n${id}`, fullName: input.guardianName, phone: input.guardianPhone, status: "ACTIVE" };
       D.guardians.push(g); guardianById.set(g.id, g);

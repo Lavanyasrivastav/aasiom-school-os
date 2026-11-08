@@ -1,8 +1,8 @@
 {
-  "name": "anekant-school-erp-backend",
+  "name": "ios-school-erp-backend",
   "version": "0.1.0",
   "private": true,
-  "description": "Anekant School OS — NestJS API (/api/v1) on PostgreSQL",
+  "description": "IOS School OS — NestJS API (/api/v1) on PostgreSQL",
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/main.js",

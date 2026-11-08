@@ -1,6 +1,6 @@
-# Anekant School OS — Frontend
+# IOS School OS — Frontend
 
-The web frontend for the Anekant Education Society School ERP. It is built with Next.js 15 (App Router), React 19, TypeScript and Tailwind CSS, and supports light and dark themes. Every page fits phone, tablet and desktop screens.
+The web frontend for the Shivar Education Society School ERP. It is built with Next.js 15 (App Router), React 19, TypeScript and Tailwind CSS, and supports light and dark themes. Every page fits phone, tablet and desktop screens.
 
 Until the backend is ready, the app runs on a built-in **demo dataset**: about 940 students, 34 staff and 31 sections. None of it is real personal data.
 

@@ -30,7 +30,7 @@ const last = ["Shah","Jain","Patil","Deshmukh","Kulkarni","Joshi","Pawar","Shind
 const parentM = ["Rajesh","Sunil","Mahesh","Sanjay","Prakash","Vijay","Anil","Rahul","Amit","Sachin","Nitin","Ganesh","Santosh","Mukesh","Ashok"];
 const parentF = ["Sunita","Kavita","Anjali","Swati","Priya","Manisha","Seema","Neha","Vaishali","Jyoti","Smita","Rupali","Archana","Deepa","Varsha"];
 const occupations = ["Business","Farmer","Engineer","Teacher","Doctor","Government Service","Bank Officer","Shop Owner","Advocate","Homemaker","IT Professional","Contractor"];
-const cities = ["Baramati","Pune","Indapur","Daund","Phaltan","Malegaon","Jejuri"];
+const cities = ["Jaysingpur","Kolhapur","Ichalkaranji","Shirol","Sangli","Ankali","Udgaon"];
 const areas = ["Vidyanagari","MIDC Road","Bhigwan Road","Station Road","Kasba Peth","Sinhagad Nagar","Tandulwadi","Ashok Nagar","Pragati Nagar"];
 
 /* ---------- academics ---------- */
@@ -65,7 +65,7 @@ export const designations: Designation[] = ["Principal","Vice Principal","Head o
   .map((name, i) => ({ id: `des-${i}`, name, status: "ACTIVE" }));
 
 const staffSeed: [string, "M" | "F", number, number, string][] = [
-  ["Dr. Meera Kulkarni","F",0,7,"Ph.D. Education"],["Suresh Patil","M",1,1,"M.Sc., B.Ed."],
+  ["Mrs. Amrita Chougule","F",0,7,"M.Sc., B.Ed."],["Suresh Patil","M",1,1,"M.Sc., B.Ed."],
   ["Anita Deshmukh","F",2,0,"M.A. English, B.Ed."],["Rakesh Joshi","M",2,1,"M.Sc. Maths, B.Ed."],["Sneha Gandhi","F",2,2,"M.Sc. Physics, B.Ed."],
   ["Prashant Pawar","M",2,3,"M.A. History, B.Ed."],["Kiran Shah","F",6,6,"Montessori Diploma"],["Vikram Shinde","M",2,4,"MCA"],
   ["Pooja Mehta","F",3,0,"M.A. Marathi, B.Ed."],["Amol Kadam","M",3,1,"B.Sc., B.Ed."],["Rupali Jadhav","F",3,2,"M.Sc. Chemistry, B.Ed."],
@@ -84,7 +84,7 @@ export const staff: Staff[] = staffSeed.map(([fullName, gender, des, dep, qualif
     employmentType: i % 9 === 8 ? "CONTRACT" : "PERMANENT",
     joiningDate: `${2008 + (i % 17)}-${pad(int(1, 12), 2)}-${pad(int(1, 28), 2)}`,
     canTeach: teach, departmentId: `dep-${des === 7 || des === 8 ? (des === 7 ? 8 : 7) : dep}`, designationId: `des-${des}`,
-    email: `${fullName.replace(/^Dr\. /, "").toLowerCase().replace(/[^a-z ]/g, "").split(" ").join(".")}@anekant.edu.in`,
+    email: `${fullName.replace(/^(Dr|Mrs|Mr). /, "").toLowerCase().replace(/[^a-z ]/g, "").split(" ").join(".")}@iosjaysingpur.in`,
     phone: `+91 9${int(100000000, 999999999)}`, qualification, experienceYears: int(2, 26),
     monthlySalary: des === 0 ? 115000 : des <= 2 ? int(68000, 82000) : des <= 5 ? int(32000, 58000) : int(22000, 38000),
     status: i === 33 ? "INACTIVE" : "ACTIVE",
@@ -374,7 +374,7 @@ export const bookIssues: BookIssue[] = Array.from({ length: 24 }, (_, i) => {
 });
 
 export const routes: TransportRoute[] = [
-  { id: "rt-1", name: "Route 1 — Baramati City", vehicleNo: "MH-42-B-1101", driver: "Dattatray Gaikwad", driverPhone: "+91 9822001101", capacity: 40, students: 36, status: "AT_SCHOOL", stops: [{ name: "Bhigwan Chowk", time: "07:05" }, { name: "Station Road", time: "07:15" }, { name: "Kasba Peth", time: "07:25" }, { name: "School", time: "07:45" }] },
+  { id: "rt-1", name: "Route 1 — Jaysingpur City", vehicleNo: "MH-42-B-1101", driver: "Dattatray Gaikwad", driverPhone: "+91 9822001101", capacity: 40, students: 36, status: "AT_SCHOOL", stops: [{ name: "Bhigwan Chowk", time: "07:05" }, { name: "Station Road", time: "07:15" }, { name: "Kasba Peth", time: "07:25" }, { name: "School", time: "07:45" }] },
   { id: "rt-2", name: "Route 2 — MIDC", vehicleNo: "MH-42-B-1102", driver: "Shankar More", driverPhone: "+91 9822001102", capacity: 40, students: 31, status: "AT_SCHOOL", stops: [{ name: "MIDC Gate", time: "06:55" }, { name: "Ashok Nagar", time: "07:10" }, { name: "Pragati Nagar", time: "07:22" }, { name: "School", time: "07:45" }] },
   { id: "rt-3", name: "Route 3 — Malegaon", vehicleNo: "MH-42-B-1203", driver: "Vitthal Jadhav", driverPhone: "+91 9822001203", capacity: 32, students: 29, status: "IDLE", stops: [{ name: "Malegaon Bk.", time: "06:40" }, { name: "Shardanagar", time: "07:00" }, { name: "Vidyanagari", time: "07:30" }, { name: "School", time: "07:45" }] },
   { id: "rt-4", name: "Route 4 — Jejuri Road", vehicleNo: "MH-42-B-1304", driver: "Bapu Shinde", driverPhone: "+91 9822001304", capacity: 50, students: 44, status: "ON_ROUTE", stops: [{ name: "Jejuri Naka", time: "06:35" }, { name: "Morgaon Phata", time: "06:55" }, { name: "Tandulwadi", time: "07:25" }, { name: "School", time: "07:45" }] },
@@ -386,7 +386,7 @@ export const auditEvents: AuditEvent[] = [
   ["2026-11-07T09:30:02","Admin Office","UPDATE","student","Updated guardian phone for Kavya Jadhav"],
   ["2026-11-07T09:15:48","Admin Office","CREATE","enrollment","Enrolled Ira Mehta into Class 3-B (EN26-0518)"],
   ["2026-11-07T08:58:20","Admin Office","LOGIN","session","Signed in from school-office device"],
-  ["2026-11-06T17:22:05","Dr. Meera Kulkarni","APPROVE","approval","Approved earned leave for Komal Doshi"],
+  ["2026-11-06T17:22:05","Mrs. Amrita Chougule","APPROVE","approval","Approved earned leave for Komal Doshi"],
   ["2026-11-06T16:01:44","Admin Office","PRINT","document","Printed bonafide certificate for Soham Patil"],
   ["2026-11-06T14:12:31","Admin Office","CREATE","teaching_assignment","Assigned Harshad Mane as subject teacher (CSC) to 8-C"],
   ["2026-11-06T11:40:10","Admin Office","ARCHIVE","designation","Archived designation 'Peon (temp)'"],

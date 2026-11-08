@@ -203,7 +203,7 @@ function ReceiptModal({ p, onClose }: { p: Pay | null; onClose: () => void }) {
         <div className="print-area rounded-2xl border p-6">
           <div className="flex items-center gap-3 border-b pb-4">
             <LogoMark className="h-12 w-12" />
-            <div className="flex-1"><p className="font-display font-extrabold">Anekant English Medium School</p><p className="text-xs text-muted">Anekant Education Society, Baramati</p></div>
+            <div className="flex-1"><p className="font-display font-extrabold">International Olympiad School</p><p className="text-xs text-muted">Shivar Education Society, Jaysingpur, Dist. Kolhapur 416101</p></div>
             <div className="text-right"><p className="text-[10px] uppercase tracking-widest text-subtle">Receipt</p><p className="font-mono text-sm font-bold">{p.receiptNo}</p></div>
           </div>
           <div className="grid grid-cols-2 gap-3 py-4 text-sm">

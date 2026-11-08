@@ -52,7 +52,7 @@ describe("authentication", () => {
   });
 
   it("signs in with an httpOnly SameSite=Strict cookie and returns the session user", async () => {
-    const res = await request(app.getHttpServer()).post("/api/v1/auth/session").send({ email: "rakesh.joshi@anekant.edu.in", password: PASSWORD, role: "TEACHER" });
+    const res = await request(app.getHttpServer()).post("/api/v1/auth/session").send({ email: "rakesh.joshi@iosjaysingpur.in", password: PASSWORD, role: "TEACHER" });
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({ role: "TEACHER", linkedIds: ["st-004"], name: "Rakesh Joshi" });
     const cookie = (res.headers["set-cookie"] as unknown as string[])[0];
@@ -61,33 +61,33 @@ describe("authentication", () => {
   });
 
   it("rejects a wrong password or a role the account does not hold with one generic message", async () => {
-    const bad = await request(app.getHttpServer()).post("/api/v1/auth/session").send({ email: "office@anekant.edu.in", password: "nope" });
-    const role = await request(app.getHttpServer()).post("/api/v1/auth/session").send({ email: "office@anekant.edu.in", password: PASSWORD, role: "SCHOOL_ADMIN" });
+    const bad = await request(app.getHttpServer()).post("/api/v1/auth/session").send({ email: "office@iosjaysingpur.in", password: "nope" });
+    const role = await request(app.getHttpServer()).post("/api/v1/auth/session").send({ email: "office@iosjaysingpur.in", password: PASSWORD, role: "SCHOOL_ADMIN" });
     expect(bad.status).toBe(401);
     expect(role.status).toBe(401);
     expect(bad.body.message).toBe(role.body.message);
   });
 
   it("locks an account after 5 failures", async () => {
-    const email = "accounts@anekant.edu.in";
+    const email = "accounts@iosjaysingpur.in";
     for (let i = 0; i < 5; i++) await request(app.getHttpServer()).post("/api/v1/auth/session").send({ email, password: "wrong" }).expect(401);
     const locked = await request(app.getHttpServer()).post("/api/v1/auth/session").send({ email, password: PASSWORD });
     expect(locked.status).toBe(429);
   });
 
   it("revokes the session on sign-out and audits both events", async () => {
-    const s = await as("office@anekant.edu.in");
+    const s = await as("office@iosjaysingpur.in");
     await s.get("/auth/me").expect(200);
     await s.del("/auth/session").expect(204);
     await s.get("/auth/me").expect(401);
-    const admin = await as("admin@anekant.edu.in");
+    const admin = await as("admin@iosjaysingpur.in");
     const audit = (await admin.get("/audit-events")).body as { action: string; actor: string }[];
     expect(audit.some((a) => a.action === "LOGOUT" && a.actor === "Ganesh Phadtare")).toBe(true);
     expect(audit.some((a) => a.action === "LOGIN" && a.actor === "Ganesh Phadtare")).toBe(true);
   });
 
   it("blocks cookie-authenticated writes from a foreign or missing Origin (CSRF)", async () => {
-    const s = await as("admin@anekant.edu.in");
+    const s = await as("admin@iosjaysingpur.in");
     const r = await request(app.getHttpServer()).post("/api/v1/notices").set("Cookie", s.raw.cookie).set("Origin", "https://evil.example")
       .send({ title: "x", body: "y", category: "GENERAL", audience: ["ALL"] });
     expect(r.status).toBe(403);
@@ -98,7 +98,7 @@ describe("authentication", () => {
 
 describe("authorisation and record scoping", () => {
   it("denies routes outside a role's permissions", async () => {
-    const teacher = await as("rakesh.joshi@anekant.edu.in");
+    const teacher = await as("rakesh.joshi@iosjaysingpur.in");
     await teacher.get("/audit-events").expect(403);
     await teacher.get("/fees/summary").expect(403);
     const parent = await as("parent@mail.com");
@@ -128,7 +128,7 @@ describe("authorisation and record scoping", () => {
   });
 
   it("limits a teacher to assigned sections and hides salaries", async () => {
-    const teacher = await as("rakesh.joshi@anekant.edu.in");
+    const teacher = await as("rakesh.joshi@iosjaysingpur.in");
     const me = (await teacher.get("/staff/st-004")).body;
     const mySections: string[] = me.assignments.filter((a: { status: string }) => a.status === "ACTIVE").map((a: { sectionId: string }) => a.sectionId);
     const list = await teacher.get("/students?pageSize=5000");
@@ -143,7 +143,7 @@ describe("authorisation and record scoping", () => {
 
 describe("business rules", () => {
   it("saves attendance once per student and day, writing an audit row", async () => {
-    const admin = await as("admin@anekant.edu.in");
+    const admin = await as("admin@iosjaysingpur.in");
     const date = "2026-11-02";
     const before = (await admin.get(`/attendance/sections/sec-12-A?date=${date}`)).body;
     const marks = Object.fromEntries(before.rows.map((r: { studentId: string }, i: number) => [r.studentId, i === 0 ? "A" : "P"]));
@@ -159,9 +159,9 @@ describe("business rules", () => {
   });
 
   it("collects fees with gap-free receipt numbers and refuses over-payment", async () => {
-    const acc = await as("principal@anekant.edu.in"); // principal may read fees but not collect
+    const acc = await as("principal@iosjaysingpur.in"); // principal may read fees but not collect
     await acc.post("/fees/payments", { invoiceId: "x", amount: 1, mode: "CASH" }).expect(403);
-    const admin = await as("admin@anekant.edu.in");
+    const admin = await as("admin@iosjaysingpur.in");
     const due = (await admin.get("/fees/invoices?status=OVERDUE&pageSize=1")).body.items[0];
     await admin.post("/fees/payments", { invoiceId: due.id, amount: due.balance + 1, mode: "CASH" }).expect(400);
     const p1 = (await admin.post("/fees/payments", { invoiceId: due.id, amount: 100, mode: "CASH" }).expect(201)).body;
@@ -175,7 +175,7 @@ describe("business rules", () => {
 
   it("lets a parent pay only their own children's invoices, online", async () => {
     const parent = await as("parent@mail.com");
-    const admin = await as("admin@anekant.edu.in");
+    const admin = await as("admin@iosjaysingpur.in");
     const mine = (await admin.get(`/fees/invoices?studentId=${parentKids[0]}&pageSize=10`)).body.items.find((i: { balance: number }) => i.balance > 0);
     const other = (await admin.get("/fees/invoices?status=OVERDUE&pageSize=50")).body.items.find((i: { studentId: string }) => !parentKids.includes(i.studentId));
     await parent.post("/fees/payments", { invoiceId: other.id, amount: 10, mode: "UPI" }).expect(403);
@@ -186,7 +186,7 @@ describe("business rules", () => {
   });
 
   it("validates marks and locks published exams", async () => {
-    const admin = await as("admin@anekant.edu.in");
+    const admin = await as("admin@iosjaysingpur.in");
     const sheet = (await admin.get("/exams/ex-3/marks?sectionId=sec-12-A&subjectId=sub-MAT")).body;
     const sid = sheet.rows[0].studentId;
     await admin.patch("/exams/ex-3/marks", { subjectId: "sub-MAT", values: { [sid]: 26 } }).expect(400);
@@ -197,7 +197,7 @@ describe("business rules", () => {
   });
 
   it("admits a student atomically and rejects duplicate admission numbers", async () => {
-    const office = await as("office@anekant.edu.in");
+    const office = await as("office@iosjaysingpur.in");
     const body = { fullName: "Test Student", admissionNumber: "AES/2026/9001", gender: "F", sectionId: "sec-4-A", guardianName: "Test Guardian", guardianPhone: "+91 9000000000", relationship: "MOTHER" };
     const r = await office.post("/students", body).expect(201);
     expect(r.body).toMatchObject({ className: "Class 2 - A", primaryGuardian: { name: "Test Guardian", relationship: "MOTHER" }, enrollment: { status: "ACTIVE" } });
@@ -208,7 +208,7 @@ describe("business rules", () => {
   });
 
   it("transfers a student by closing the old enrollment and opening the new one together", async () => {
-    const admin = await as("admin@anekant.edu.in");
+    const admin = await as("admin@iosjaysingpur.in");
     await admin.post("/students/stu-0100/enrollments", { sectionId: "sec-4-B", startDate: "2026-11-01" }).expect(201);
     const ens = (await admin.get("/students/stu-0100/enrollments")).body as { status: string; sectionId: string; endDate?: string }[];
     expect(ens.filter((e) => e.status === "ACTIVE")).toHaveLength(1);
@@ -220,7 +220,7 @@ describe("business rules", () => {
   });
 
   it("decides an approval once and updates the linked leave request", async () => {
-    const principal = await as("principal@anekant.edu.in");
+    const principal = await as("principal@iosjaysingpur.in");
     await principal.post("/approvals/ap-1/decision", { decision: "APPROVED" }).expect(201);
     await principal.post("/approvals/ap-1/decision", { decision: "REJECTED" }).expect(409);
     const leaves = (await principal.get("/staff/leaves")).body as { id: string; status: string }[];
@@ -233,11 +233,11 @@ describe("business rules", () => {
   });
 
   it("creates user accounts with a password policy and lets them sign in", async () => {
-    const admin = await as("admin@anekant.edu.in");
-    await admin.post("/users", { email: "new.teacher@anekant.edu.in", fullName: "New Teacher", password: "short", role: "TEACHER", staffId: "st-010" }).expect(400);
-    await admin.post("/users", { email: "new.teacher@anekant.edu.in", fullName: "New Teacher", password: PASSWORD, role: "TEACHER" }).expect(400);
-    await admin.post("/users", { email: "new.teacher@anekant.edu.in", fullName: "New Teacher", password: PASSWORD, role: "TEACHER", staffId: "st-010" }).expect(201);
-    const t = await as("new.teacher@anekant.edu.in");
+    const admin = await as("admin@iosjaysingpur.in");
+    await admin.post("/users", { email: "new.teacher@iosjaysingpur.in", fullName: "New Teacher", password: "short", role: "TEACHER", staffId: "st-010" }).expect(400);
+    await admin.post("/users", { email: "new.teacher@iosjaysingpur.in", fullName: "New Teacher", password: PASSWORD, role: "TEACHER" }).expect(400);
+    await admin.post("/users", { email: "new.teacher@iosjaysingpur.in", fullName: "New Teacher", password: PASSWORD, role: "TEACHER", staffId: "st-010" }).expect(201);
+    const t = await as("new.teacher@iosjaysingpur.in");
     expect(t.user).toMatchObject({ role: "TEACHER", linkedIds: ["st-010"] });
   });
 });

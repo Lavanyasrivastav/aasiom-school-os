@@ -4,7 +4,7 @@ import type { Db } from "../db";
 import * as T from "../schema";
 import * as D from "./data";
 
-export const SCHOOL_ID = "sch-anekant";
+export const SCHOOL_ID = "sch-ios";
 
 export interface SeedOptions {
   /** Password for every demo account. */
@@ -20,13 +20,13 @@ export function demoAccounts() {
   const father = D.links.find((l) => l.studentId === kid.id && l.relationship === "FATHER")!;
   const fatherName = D.guardians.find((g) => g.id === father.guardianId)!.fullName;
   return [
-    { id: "u-admin", email: "admin@anekant.edu.in", name: "Admin Office", role: "SCHOOL_ADMIN", title: "School Administrator" },
-    { id: "u-principal", email: "principal@anekant.edu.in", name: "Dr. Meera Kulkarni", role: "PRINCIPAL", title: "Principal", staffId: "st-001" },
-    { id: "u-teacher", email: "rakesh.joshi@anekant.edu.in", name: "Rakesh Joshi", role: "TEACHER", title: "HOD Mathematics", staffId: "st-004" },
-    { id: "u-acc", email: "accounts@anekant.edu.in", name: "Pravin Lunawat", role: "ACCOUNTANT", title: "Accountant", staffId: "st-022" },
-    { id: "u-staff", email: "office@anekant.edu.in", name: "Ganesh Phadtare", role: "STAFF", title: "Office Clerk", staffId: "st-024" },
+    { id: "u-admin", email: "admin@iosjaysingpur.in", name: "Admin Office", role: "SCHOOL_ADMIN", title: "School Administrator" },
+    { id: "u-principal", email: "principal@iosjaysingpur.in", name: "Mrs. Amrita Chougule", role: "PRINCIPAL", title: "Principal", staffId: "st-001" },
+    { id: "u-teacher", email: "rakesh.joshi@iosjaysingpur.in", name: "Rakesh Joshi", role: "TEACHER", title: "HOD Mathematics", staffId: "st-004" },
+    { id: "u-acc", email: "accounts@iosjaysingpur.in", name: "Pravin Lunawat", role: "ACCOUNTANT", title: "Accountant", staffId: "st-022" },
+    { id: "u-staff", email: "office@iosjaysingpur.in", name: "Ganesh Phadtare", role: "STAFF", title: "Office Clerk", staffId: "st-024" },
     { id: "u-parent", email: "parent@mail.com", name: fatherName, role: "PARENT", title: "Parent", studentIds: [kid.id, sib.id] },
-    { id: "u-student", email: "student@anekant.edu.in", name: kid.fullName, role: "STUDENT", title: "Student", studentIds: [kid.id] },
+    { id: "u-student", email: "student@iosjaysingpur.in", name: kid.fullName, role: "STUDENT", title: "Student", studentIds: [kid.id] },
   ] as const satisfies readonly { id: string; email: string; name: string; role: (typeof T.schoolRole.enumValues)[number]; title: string; staffId?: string; studentIds?: string[] }[];
 }
 
@@ -51,7 +51,7 @@ export async function seed(db: Db, opts: SeedOptions) {
   const enrollmentOf = new Map(D.enrollments.map((e) => [e.studentId, e]));
 
   await db.transaction(async (tx) => {
-    await tx.insert(T.schools).values({ id: sid, code: "AES", name: "Anekant English Medium School" });
+    await tx.insert(T.schools).values({ id: sid, code: "IOS", name: "International Olympiad School" });
     await tx.insert(T.academicYears).values(withSchool(D.academicYears.map((y) => ({ ...y, isCurrent: !!y.isCurrent }))));
     await tx.insert(T.grades).values(withSchool(D.grades));
     await tx.insert(T.sections).values(withSchool(D.sections));
@@ -113,7 +113,7 @@ export async function seed(db: Db, opts: SeedOptions) {
     }
     await tx.insert(T.auditEvents).values(D.auditEvents.map((e) => ({
       id: e.id, schoolId: sid, at: new Date(e.at + "+05:30"), actor: e.actor, action: e.action, entity: e.entity, summary: e.summary, ip: e.ip,
-      actorUserId: e.actor === "Admin Office" ? "u-admin" : e.actor === "Dr. Meera Kulkarni" ? "u-principal" : e.actor === "Pravin Lunawat" ? "u-acc" : null,
+      actorUserId: e.actor === "Admin Office" ? "u-admin" : e.actor === "Mrs. Amrita Chougule" ? "u-principal" : e.actor === "Pravin Lunawat" ? "u-acc" : null,
     })));
   });
 

@@ -19,7 +19,7 @@ const sizes: Record<Size, string> = { sm: "h-8 px-3 text-xs gap-1.5", md: "h-10 
 
 export const Button = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: Size; loading?: boolean }>(
   ({ className, variant = "primary", size = "md", loading, children, disabled, ...p }, ref) => (
-    <button
+    <button suppressHydrationWarning
       ref={ref}
       disabled={disabled || loading}
       className={cn("inline-flex shrink-0 items-center justify-center rounded-xl font-semibold transition disabled:cursor-not-allowed disabled:opacity-55", variants[variant], sizes[size], className)}
@@ -76,17 +76,17 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
   icon ? (
     <div className="relative">
       <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-subtle">{icon}</span>
-      <input ref={ref} className={cn("input pl-9", className)} {...p} />
+      <input suppressHydrationWarning ref={ref} className={cn("input pl-9", className)} {...p} />
     </div>
   ) : (
-    <input ref={ref} className={cn("input", className)} {...p} />
+    <input suppressHydrationWarning ref={ref} className={cn("input", className)} {...p} />
   ),
 );
 Input.displayName = "Input";
 
 export function Select({ className, children, ...p }: SelectHTMLAttributes<HTMLSelectElement>) {
   return (
-    <select
+    <select suppressHydrationWarning
       className={cn("input cursor-pointer appearance-none bg-[length:16px] bg-[right_10px_center] bg-no-repeat pr-9", className)}
       style={{ backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238c96aa' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")" }}
       {...p}
@@ -96,7 +96,7 @@ export function Select({ className, children, ...p }: SelectHTMLAttributes<HTMLS
   );
 }
 export function Textarea({ className, ...p }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea className={cn("input h-auto min-h-[96px] py-2.5", className)} {...p} />;
+  return <textarea suppressHydrationWarning className={cn("input h-auto min-h-[96px] py-2.5", className)} {...p} />;
 }
 export function Field({ label, children, hint, error, className }: { label: string; children: ReactNode; hint?: string; error?: string; className?: string }) {
   return (
@@ -109,7 +109,7 @@ export function Field({ label, children, hint, error, className }: { label: stri
 }
 export function Switch({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label?: string }) {
   return (
-    <button type="button" role="switch" aria-checked={checked} aria-label={label} onClick={() => onChange(!checked)}
+    <button suppressHydrationWarning type="button" role="switch" aria-checked={checked} aria-label={label} onClick={() => onChange(!checked)}
       className={cn("relative h-6 w-11 shrink-0 rounded-full transition", checked ? "bg-primary" : "bg-border")}>
       <span className={cn("absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all", checked ? "left-[22px]" : "left-0.5")} />
     </button>
@@ -206,7 +206,7 @@ export function Tabs<T extends string>({ value, onChange, items, className }: { 
   return (
     <div className={cn("no-scrollbar flex gap-1 overflow-x-auto border-b", className)} role="tablist">
       {items.map((it) => (
-        <button key={it.value} role="tab" aria-selected={value === it.value} onClick={() => onChange(it.value)}
+        <button suppressHydrationWarning key={it.value} role="tab" aria-selected={value === it.value} onClick={() => onChange(it.value)}
           className={cn("relative flex items-center gap-2 whitespace-nowrap px-3.5 pb-3 pt-1 text-sm font-semibold transition",
             value === it.value ? "text-primary" : "text-muted hover:text-fg")}>
           {it.label}
@@ -221,7 +221,7 @@ export function Segmented<T extends string>({ value, onChange, items, className 
   return (
     <div className={cn("inline-flex rounded-xl border bg-surface-2 p-1", className)}>
       {items.map((it) => (
-        <button key={it.value} onClick={() => onChange(it.value)}
+        <button suppressHydrationWarning key={it.value} onClick={() => onChange(it.value)}
           className={cn("rounded-lg px-3 py-1.5 text-xs font-semibold transition", value === it.value ? "bg-surface text-fg shadow-sm" : "text-muted hover:text-fg")}>
           {it.label}
         </button>

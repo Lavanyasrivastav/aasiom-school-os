@@ -11,7 +11,7 @@ async function main() {
   const app = await createApp(handle.db, config);
   app.enableShutdownHooks();
   await app.listen(config.port, config.host);
-  new Logger("Bootstrap").log(`Anekant School OS API on http://${config.host}:${config.port}/api/v1 (db: ${config.databaseUrl.startsWith("pglite:") ? config.databaseUrl : "postgres"})`);
+  new Logger("Bootstrap").log(`IOS School OS API on http://${config.host}:${config.port}/api/v1 (db: ${config.databaseUrl.startsWith("pglite:") ? config.databaseUrl : "postgres"})`);
   const stop = async () => { await app.close(); await handle.close(); process.exit(0); };
   process.once("SIGINT", stop);
   process.once("SIGTERM", stop);

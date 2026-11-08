@@ -188,12 +188,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { user } = useAuth();
 
   useEffect(() => {
-    try { setCollapsed(localStorage.getItem("anekant.sidebar") === "1"); } catch { /* ignore */ }
+    try { setCollapsed(localStorage.getItem("ios.sidebar") === "1"); } catch { /* ignore */ }
     const h = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setPaletteOpen((o) => !o); } };
     window.addEventListener("keydown", h);
     return () => window.removeEventListener("keydown", h);
   }, []);
-  const toggle = () => setCollapsed((c) => { try { localStorage.setItem("anekant.sidebar", c ? "0" : "1"); } catch { /* ignore */ } return !c; });
+  const toggle = () => setCollapsed((c) => { try { localStorage.setItem("ios.sidebar", c ? "0" : "1"); } catch { /* ignore */ } return !c; });
 
   return (
     <div className="flex h-dvh overflow-hidden">

@@ -1,6 +1,6 @@
 /**
  * Domain types. Field names follow the backend schema described in the SRS
- * (schema.ts at AASIOM8/anekant-school-erp). Types marked "proposed" are for
+ * (schema.ts at the school ERP schema). Types marked "proposed" are for
  * modules that do not exist in the backend yet — the backend team can rename
  * fields; only src/lib/api needs to change.
  */

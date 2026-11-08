@@ -79,3 +79,11 @@ These currently work only in demo mode:
 - `auth.demoUsers` and the "Preview as role" switcher (hidden automatically when the mock is off).
 - The notification bell, message threads and broadcast send (static demo content in `AppShell.tsx` and `communication/page.tsx`).
 - Settings forms (master data, permissions, users, integrations) and the staff, section and calendar "Add" modals. They show a toast but are not wired yet. The endpoints exist (`POST /staff`, `POST /academics/sections`, `POST /calendar/events`, `POST /users`, …, see `backend/README.md`); call them from those components.
+
+## Proposed: public admission enquiry (✚)
+
+The public page `/enquiry` (no sign-in) collects `{ applicantName, gradeApplied, guardianName, phone, note? }`.
+In demo mode it calls `api.admissions.create` (source `WEBSITE`). With the real API it currently only offers a WhatsApp
+hand-off, because `POST /admissions` requires `admissions:write`. Proposed endpoint for the backend:
+
+`POST /api/v1/public/enquiries` — unauthenticated, rate-limited (e.g. 5/hour per IP), creates an `INQUIRY` admission with source `WEBSITE`.
