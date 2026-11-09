@@ -1,13 +1,13 @@
 "use client";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowRight, BookOpenCheck, Briefcase, Calculator, CheckCircle2, Eye, EyeOff, GraduationCap, HeartHandshake,
-  Lock, Mail, ShieldCheck, Sparkles, TrendingUp, UserCog, Users,
+  Loader2, Lock, Mail, ShieldCheck, Sparkles, TrendingUp, UserCog, Users,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
-import { USE_MOCK } from "@/lib/api";
+import { ApiError, USE_MOCK } from "@/lib/api";
 import type { Role } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui";
@@ -34,18 +34,47 @@ function LoginForm() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
+  // Hosted API may be asleep (free tier). Ping it as soon as the page opens so it is awake by the time the user signs in.
+  const [server, setServer] = useState<"checking" | "waking" | "ready">(USE_MOCK ? "ready" : "checking");
+  useEffect(() => {
+    if (USE_MOCK) return;
+    let alive = true;
+    const slow = setTimeout(() => alive && setServer((s) => (s === "checking" ? "waking" : s)), 2500);
+    const ping = async (tries: number): Promise<void> => {
+      try {
+        const r = await fetch("/api/v1/health", { cache: "no-store" });
+        if (r.ok) { if (alive) setServer("ready"); return; }
+      } catch { /* still waking */ }
+      if (alive && tries > 0) { await new Promise((res) => setTimeout(res, 4000)); return ping(tries - 1); }
+    };
+    ping(30);
+    return () => { alive = false; clearTimeout(slow); };
+  }, []);
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
     if (!email.includes("@")) return setError("Enter a valid email address");
     if (password.length < 4) return setError("Password must be at least 4 characters");
     setLoading(true);
-    try {
-      await signIn(email, password, role);
-      router.replace(params.get("next") || "/dashboard");
-    } catch (err) {
-      setError((err as Error).message || "Sign-in failed");
-      setLoading(false);
+    // Retry while the server is waking up (network error or 5xx); wrong credentials (4xx) fail immediately.
+    for (let attempt = 0; ; attempt++) {
+      try {
+        await signIn(email, password, role);
+        router.replace(params.get("next") || "/dashboard");
+        return;
+      } catch (err) {
+        const status = (err as ApiError).status;
+        const transient = !(err instanceof ApiError) || status >= 500;
+        if (transient && attempt < 8) {
+          setServer("waking");
+          await new Promise((res) => setTimeout(res, 5000));
+          continue;
+        }
+        setError(transient ? "The server is not responding. Please try again in a minute." : (err as Error).message || "Sign-in failed");
+        setLoading(false);
+        return;
+      }
     }
   };
 
@@ -88,6 +117,11 @@ function LoginForm() {
       <label className="mt-4 flex items-center gap-2 text-sm text-muted">
         <input suppressHydrationWarning type="checkbox" defaultChecked className="h-4 w-4 rounded accent-[rgb(var(--primary))]" /> Keep me signed in on this device
       </label>
+      {server === "waking" && !error && (
+        <p className="mt-4 flex items-center gap-2 rounded-xl bg-warning-soft px-3 py-2 text-sm text-warning">
+          <Loader2 className="h-4 w-4 animate-spin" /> Waking up the server — this can take up to a minute…
+        </p>
+      )}
       {error && <p className="mt-4 rounded-xl bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p>}
       <Button type="submit" size="lg" loading={loading} className="mt-6 w-full">Sign in <ArrowRight className="h-4 w-4" /></Button>
 
