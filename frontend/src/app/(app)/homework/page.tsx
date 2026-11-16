@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { CalendarClock, CheckCircle2, Clock, NotebookPen, Paperclip, Plus, Upload } from "lucide-react";
+import { CalendarClock, CheckCircle2, Clock, FolderOpen, NotebookPen, Paperclip, Plus, Upload, X } from "lucide-react";
+import { checkFile, FileDrop, fmtSize, HomeworkFilesDrawer, uploadFiles } from "@/components/HomeworkFiles";
 import { api } from "@/lib/api";
 import { useApi } from "@/lib/hooks";
 import { useAuth } from "@/lib/auth";
@@ -23,6 +24,10 @@ export default function HomeworkPage() {
   const [filter, setFilter] = useState<"active" | "past" | "all">("active");
   const [open, setOpen] = useState(false);
   const [done, setDone] = useState<Set<string>>(new Set());
+  const [filesFor, setFilesFor] = useState<{ id: string; title: string; subject: string; dueDate: string; assignedBy?: string } | null>(null);
+  const studentId = family ? own.data?.id : undefined;
+  // Admins can attach to any homework; a teacher only to homework they set.
+  const canAttach = (h: { assignedBy?: string }) => role === "SCHOOL_ADMIN" || (role === "TEACHER" && h.assignedBy === user!.linkedIds?.[0]);
   useEffect(() => { if (family && own.data?.enrollment) setSectionId(own.data.enrollment.sectionId); }, [family, own.data]);
 
   const list = useApi(() => (family && !sectionId ? Promise.resolve([]) : api.homework.list(sectionId ? { sectionId } : {})), [sectionId, family]);
@@ -61,15 +66,16 @@ export default function HomeworkPage() {
                 </div>
                 <div className="mt-auto pt-4">
                   {family ? (
-                    role === "STUDENT" && !overdue ? (
-                      <Button size="sm" variant={isDone ? "success" : "outline"} className="w-full" onClick={() => { setDone(new Set(done).add(h.id)); toast({ kind: "success", title: "Marked as submitted" }); }}>
-                        {isDone ? <><CheckCircle2 className="h-4 w-4" /> Submitted</> : <><Upload className="h-4 w-4" /> Submit work</>}
-                      </Button>
-                    ) : null
+                    <Button size="sm" variant={isDone ? "success" : overdue ? "outline" : "primary"} className="w-full" onClick={() => setFilesFor(h)}>
+                      {isDone ? <><CheckCircle2 className="h-4 w-4" /> Submitted · view files</> : overdue ? <><FolderOpen className="h-4 w-4" /> View files</> : <><Upload className="h-4 w-4" /> Upload homework</>}
+                    </Button>
                   ) : (
                     <>
                       <div className="mb-1.5 flex justify-between text-xs"><span className="text-muted">Submissions</span><b>{h.submitted}/{h.total}</b></div>
                       <Progress value={(100 * h.submitted) / h.total} tone={h.submitted / h.total > 0.85 ? "success" : "primary"} className={cn("h-1.5")} />
+                      <Button size="sm" variant="outline" className="mt-3 w-full" onClick={() => setFilesFor(h)}>
+                        {canAttach(h) ? <><Paperclip className="h-4 w-4" /> Attach files · view submissions</> : <><FolderOpen className="h-4 w-4" /> Files &amp; submissions</>}
+                      </Button>
                     </>
                   )}
                 </div>
@@ -78,6 +84,9 @@ export default function HomeworkPage() {
           })}
         </div>
       )}
+      <HomeworkFilesDrawer hw={filesFor} open={!!filesFor} onClose={() => setFilesFor(null)}
+        mode={family ? "submit" : filesFor && canAttach(filesFor) ? "attach" : "view"} studentId={studentId} closed={!!filesFor && filesFor.dueDate < TODAY}
+        onChanged={() => { list.reload(); if (family && filesFor) setDone((d) => new Set(d).add(filesFor.id)); }} />
       <AssignModal open={open} onClose={() => setOpen(false)} sections={structure.data?.sections.filter((s) => role !== "TEACHER" || mySections.has(s.id)) ?? []} subjects={structure.data?.subjects ?? []}
         onSaved={() => { setOpen(false); list.reload(); toast({ kind: "success", title: "Homework assigned", description: "Students and parents have been notified." }); }} staffId={user!.linkedIds?.[0] ?? "st-001"} />
     </>
@@ -88,12 +97,19 @@ function AssignModal({ open, onClose, sections, subjects, onSaved, staffId }: { 
   const [f, setF] = useState({ sectionId: "", subjectId: "sub-MAT", title: "", description: "", dueDate: "2026-11-20" });
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState("");
-  useEffect(() => { if (open) setF((x) => ({ ...x, sectionId: sections[0]?.id ?? "", title: "", description: "" })); }, [open, sections]);
+  const [files, setFiles] = useState<File[]>([]);
+  useEffect(() => { if (open) { setF((x) => ({ ...x, sectionId: sections[0]?.id ?? "", title: "", description: "" })); setFiles([]); setErr(""); } }, [open, sections]);
+  const addFiles = (list: File[]) => { const bad = list.map(checkFile).find(Boolean); if (bad) return setErr(bad); setErr(""); setFiles((x) => [...x, ...list]); };
   const save = async () => {
     if (!f.title.trim()) return setErr("Give the homework a title");
     setSaving(true);
-    await api.homework.create({ ...f, assignedBy: staffId });
-    setSaving(false); setErr(""); onSaved();
+    try {
+      const hw = await api.homework.create({ ...f, assignedBy: staffId });
+      if (files.length) await uploadFiles(hw.id, files);
+      setErr(""); onSaved();
+    } catch (e) {
+      setErr((e as Error).message || "Could not assign homework");
+    } finally { setSaving(false); }
   };
   return (
     <Modal open={open} onClose={onClose} title="Assign homework" size="lg" footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button onClick={save} loading={saving}>Assign</Button></>}>
@@ -103,7 +119,13 @@ function AssignModal({ open, onClose, sections, subjects, onSaved, staffId }: { 
         <Field label="Title" error={err} className="sm:col-span-2"><Input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="e.g. Exercise 6.1 — Quadratic equations" /></Field>
         <Field label="Instructions" className="sm:col-span-2"><Textarea value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} placeholder="What should students do?" /></Field>
         <Field label="Due date"><Input type="date" min={TODAY} value={f.dueDate} onChange={(e) => setF({ ...f, dueDate: e.target.value })} /></Field>
-        <Field label="Attachment"><button type="button" className="input flex items-center gap-2 text-subtle"><Paperclip className="h-4 w-4" /> Attach file (PDF, image)</button></Field>
+        <div className="sm:col-span-2">
+          <p className="label">Attachments (worksheet, notes, images)</p>
+          <FileDrop onFiles={addFiles} compact label="Attach files" />
+          {!!files.length && <ul className="mt-2 grid gap-1.5">{files.map((x, i) => (
+            <li key={i} className="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm"><Paperclip className="h-4 w-4 text-primary" /><span className="min-w-0 flex-1 truncate">{x.name}</span><span className="text-xs text-muted">{fmtSize(x.size)}</span>
+              <button type="button" aria-label={`Remove ${x.name}`} onClick={() => setFiles(files.filter((_, j) => j !== i))} className="text-subtle hover:text-danger"><X className="h-4 w-4" /></button></li>))}</ul>}
+        </div>
       </div>
     </Modal>
   );

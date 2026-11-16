@@ -62,7 +62,7 @@ export const ROLE_PERMISSIONS: Record<Role, ReadonlySet<Permission>> = {
   ]),
   PARENT: new Set<Permission>([
     ...COMMON, "students:read", "attendance:read", "fees:read", "fees:pay", "exams:read", "timetable:read",
-    "homework:read", "transport:read",
+    "homework:read", "homework:submit", "transport:read",
   ]),
   STUDENT: new Set<Permission>([
     ...COMMON, "students:read", "attendance:read", "exams:read", "timetable:read", "homework:read", "homework:submit",

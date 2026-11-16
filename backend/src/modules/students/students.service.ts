@@ -179,9 +179,14 @@ export class StudentsService {
     const subs = await this.db.select({ id: homeworkSubmissions.homeworkId, n: sql<string>`count(*)` }).from(homeworkSubmissions)
       .where(inArray(homeworkSubmissions.homeworkId, ids)).groupBy(homeworkSubmissions.homeworkId);
     const sub = new Map(subs.map((s) => [s.id, Number(s.n)]));
-    const totals = await this.db.select({ id: homework.id, n: sql<string>`(select count(*) from ${enrollments} e where e.section_id = ${homework.sectionId} and e.status = 'ACTIVE')` })
-      .from(homework).where(inArray(homework.id, ids));
-    for (const t of totals) out.set(t.id, { submitted: sub.get(t.id) ?? 0, total: Number(t.n) });
+    // Count active enrollments per section with a join (an unqualified column in a correlated subquery
+    // resolved to the inner table and counted the whole school).
+    const hw = await this.db.select({ id: homework.id, sectionId: homework.sectionId }).from(homework).where(inArray(homework.id, ids));
+    const secIds = [...new Set(hw.map((h) => h.sectionId))];
+    const sizes = secIds.length ? await this.db.select({ sectionId: enrollments.sectionId, n: sql<string>`count(*)` }).from(enrollments)
+      .where(and(inArray(enrollments.sectionId, secIds), eq(enrollments.status, "ACTIVE"))).groupBy(enrollments.sectionId) : [];
+    const size = new Map(sizes.map((s) => [s.sectionId, Number(s.n)]));
+    for (const h of hw) out.set(h.id, { submitted: sub.get(h.id) ?? 0, total: size.get(h.sectionId) ?? 0 });
     return out;
   }
 

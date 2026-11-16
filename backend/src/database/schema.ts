@@ -14,6 +14,12 @@ import { sql } from "drizzle-orm";
 import {
   boolean, check, date, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex,
 } from "drizzle-orm/pg-core";
+import { customType } from "drizzle-orm/pg-core";
+
+const bytea = customType<{ data: Buffer; driverData: Buffer | Uint8Array }>({
+  dataType: () => "bytea",
+  fromDriver: (v) => (Buffer.isBuffer(v) ? v : Buffer.from(v)),
+});
 
 /* ---------- enums ---------- */
 export const lifecycle = pgEnum("lifecycle", ["ACTIVE", "INACTIVE"]);
@@ -467,6 +473,22 @@ export const homeworkSubmissions = pgTable("homework_submissions", {
   studentId: text("student_id").notNull().references(() => students.id, { onDelete: "restrict" }),
   submittedAt: timestamp("submitted_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [primaryKey({ columns: [t.homeworkId, t.studentId] })]);
+
+/** Files on homework: teacher attachments (studentId null) and student submissions. Kept in the DB so they survive redeploys. */
+export const homeworkFileKind = pgEnum("homework_file_kind", ["ATTACHMENT", "SUBMISSION"]);
+export const homeworkFiles = pgTable("homework_files", {
+  id: text("id").primaryKey(),
+  schoolId: schoolId(),
+  homeworkId: text("homework_id").notNull().references(() => homework.id, { onDelete: "cascade" }),
+  studentId: text("student_id").references(() => students.id, { onDelete: "restrict" }),
+  kind: homeworkFileKind("kind").notNull(),
+  fileName: text("file_name").notNull(),
+  mimeType: text("mime_type").notNull(),
+  size: integer("size").notNull(),
+  data: bytea("data").notNull(),
+  uploadedBy: text("uploaded_by").notNull().references(() => users.id, { onDelete: "restrict" }),
+  createdAt: createdAt(),
+}, (t) => [index("homework_files_homework_idx").on(t.homeworkId)]);
 
 /* ---------- communication & workflow ---------- */
 export const notices = pgTable("notices", {

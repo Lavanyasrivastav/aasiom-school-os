@@ -241,3 +241,37 @@ describe("business rules", () => {
     expect(t.user).toMatchObject({ role: "TEACHER", linkedIds: ["st-010"] });
   });
 });
+
+describe("homework files", () => {
+  const pdf = Buffer.from("%PDF-1.4 test homework").toString("base64");
+
+  it("lets teachers attach files and parents submit work for their own child only", async () => {
+    const parent = await as("parent@mail.com");
+    const kid = parent.user.linkedIds[0];
+    const list = await parent.get("/homework").expect(200);
+    const hw = list.body[0];
+    expect(hw).toBeTruthy();
+
+    // admin attaches a worksheet (admins are not limited by section)
+    const admin = await as("admin@aasiom.in");
+    const att = await admin.post(`/homework/${hw.id}/files`, { fileName: "worksheet.pdf", mimeType: "application/pdf", dataBase64: pdf }).expect(201);
+    expect(att.body).toMatchObject({ kind: "ATTACHMENT", fileName: "worksheet.pdf", studentId: null });
+
+    // parent submits on behalf of their child; another student's id is refused
+    const sub = await parent.post(`/homework/${hw.id}/files`, { fileName: "answers.pdf", mimeType: "application/pdf", dataBase64: pdf, studentId: kid }).expect(201);
+    expect(sub.body).toMatchObject({ kind: "SUBMISSION", studentId: kid });
+    await parent.post(`/homework/${hw.id}/files`, { fileName: "x.pdf", mimeType: "application/pdf", dataBase64: pdf, studentId: "stu-0001-not-mine" }).expect(403);
+    await parent.post(`/homework/${hw.id}/files`, { fileName: "evil.html", mimeType: "text/html", dataBase64: pdf, studentId: kid }).expect(400);
+
+    // download is forced as an attachment with the original bytes
+    const dl = await parent.get(`/homework/files/${att.body.id}`).buffer(true).expect(200);
+    expect(dl.headers["content-disposition"]).toContain("attachment");
+    expect(Buffer.from(dl.body).toString()).toContain("%PDF-1.4");
+
+    // the parent sees the attachment and their submission; only the uploader can delete
+    const files = await parent.get(`/homework/${hw.id}/files`).expect(200);
+    expect(files.body.map((f: { kind: string }) => f.kind).sort()).toEqual(["ATTACHMENT", "SUBMISSION"]);
+    await parent.del(`/homework/files/${att.body.id}`).expect(403);
+    await parent.del(`/homework/files/${sub.body.id}`).expect(204);
+  });
+});

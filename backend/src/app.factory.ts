@@ -18,7 +18,7 @@ export async function createApp(db: Db, config: AppConfig, opts: { logger?: bool
   });
   app.setGlobalPrefix("api/v1");
   app.set("trust proxy", "loopback");
-  app.useBodyParser("json", { limit: "1mb" });
+  app.useBodyParser("json", { limit: "8mb" }); // homework uploads: up to 5 MB files sent as base64
   app.use(helmet());
   app.use(cookieParser());
   app.enableCors({

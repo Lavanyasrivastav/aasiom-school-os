@@ -1,11 +1,13 @@
 /* Mock implementation of the API contract. Every function is async and
    returns plain JSON-shaped objects, exactly what the HTTP client returns. */
 import * as D from "../mock/data";
+import type { HomeworkFile, HomeworkUpload } from "../types";
 import type {
   AdmissionApplication, AdmissionStage, ApprovalRequest, AttendanceMark, Enrollment, Exam, FeeInvoice, Guardian,
   GuardianRelationship, Homework, Notice, Paged, Payment, Role, SessionUser, Staff, Student,
 } from "../types";
 
+const mockFiles: (HomeworkFile & { data: string })[] = [];
 const wait = <T,>(v: T, ms = 180 + Math.random() * 220): Promise<T> =>
   new Promise((r) => setTimeout(() => r(structuredClone(v)), ms));
 
@@ -300,6 +302,27 @@ export const mockApi = {
       D.homework.unshift(item);
       return wait(item, 500);
     },
+    /** Demo mode keeps uploaded files in memory for the browser session. */
+    files: async (homeworkId: string) => wait(mockFiles.filter((f) => f.homeworkId === homeworkId).map(({ data: _d, ...f }) => f)),
+    async upload(homeworkId: string, u: HomeworkUpload): Promise<HomeworkFile> {
+      const kind = u.studentId ? "SUBMISSION" : "ATTACHMENT";
+      const f = { id: `hwf-${mockFiles.length + 1}-${Date.now()}`, homeworkId, studentId: u.studentId ?? null, studentName: u.studentId ? studentById.get(u.studentId)?.fullName ?? null : null,
+        kind, fileName: u.fileName, mimeType: u.mimeType, size: Math.floor((u.dataBase64.length * 3) / 4), uploadedBy: "me", uploaderName: "You",
+        uploadedAt: new Date().toISOString(), canDelete: true, data: u.dataBase64 } as const;
+      mockFiles.push({ ...f });
+      const hw = D.homework.find((h) => h.id === homeworkId);
+      if (hw && kind === "SUBMISSION" && mockFiles.filter((x) => x.homeworkId === homeworkId && x.studentId === u.studentId).length === 1) hw.submitted = Math.min(hw.total, hw.submitted + 1);
+      const { data: _d, ...out } = f;
+      return wait(out, 400);
+    },
+    async download(fileId: string): Promise<Blob> {
+      const f = mockFiles.find((x) => x.id === fileId);
+      if (!f) throw new Error("File not found");
+      const bin = atob(f.data); const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return wait(new Blob([bytes], { type: f.mimeType }), 100);
+    },
+    async removeFile(fileId: string) { const i = mockFiles.findIndex((x) => x.id === fileId); if (i >= 0) mockFiles.splice(i, 1); return wait(undefined, 150); },
   },
 
   notices: {

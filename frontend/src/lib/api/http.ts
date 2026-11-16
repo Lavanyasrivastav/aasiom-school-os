@@ -88,6 +88,14 @@ export const httpApi: Api = {
   homework: {
     list: (p) => get("/homework", p),                                                                    // ✔
     create: (h) => post("/homework", h),                                                                 // ✔
+    files: (id) => get(`/homework/${id}/files`),                                                         // ✔
+    upload: (id, u) => post(`/homework/${id}/files`, u),                                                 // ✔
+    download: async (fileId) => {                                                                        // ✔
+      const res = await fetch(`${BASE}/homework/files/${fileId}`, { credentials: "include" });
+      if (!res.ok) throw new ApiError(res.status, "Download failed");
+      return res.blob();
+    },
+    removeFile: (fileId) => del(`/homework/files/${fileId}`),                                            // ✔
   },
   notices: { list: () => get("/notices"), create: (n) => post("/notices", n) },                          // ✔
   approvals: {

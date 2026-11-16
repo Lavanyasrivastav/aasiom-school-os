@@ -207,6 +207,23 @@ export interface Homework {
   total: number;
 }
 
+/** A file on homework: teacher attachment (studentId null) or a student's submission. */
+export interface HomeworkFile {
+  id: string;
+  homeworkId: string;
+  studentId: string | null;
+  studentName: string | null;
+  kind: "ATTACHMENT" | "SUBMISSION";
+  fileName: string;
+  mimeType: string;
+  size: number;
+  uploadedBy: string;
+  uploaderName: string | null;
+  uploadedAt: string;
+  canDelete: boolean;
+}
+export interface HomeworkUpload { fileName: string; mimeType: string; dataBase64: string; studentId?: string }
+
 export type ApprovalType = "LEAVE" | "CONCESSION" | "TEACHER_MOVEMENT" | "CERTIFICATE" | "RESULT_PUBLISH" | "USER_ACCESS";
 export interface ApprovalRequest {
   id: string;
