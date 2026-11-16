@@ -1,8 +1,8 @@
 {
-  "name": "ios-school-erp-backend",
+  "name": "aasiom-school-erp-backend",
   "version": "0.1.0",
   "private": true,
-  "description": "IOS School OS — NestJS API (/api/v1) on PostgreSQL",
+  "description": "Aasiom School OS — NestJS API (/api/v1) on PostgreSQL",
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/main.js",

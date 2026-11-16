@@ -15,12 +15,12 @@ import { Logo, LogoMark } from "@/components/layout/Logo";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 
 const ROLES: { role: Role; label: string; icon: React.ComponentType<{ className?: string }>; email: string }[] = [
-  { role: "SCHOOL_ADMIN", label: "Admin", icon: UserCog, email: "admin@iosjaysingpur.in" },
-  { role: "PRINCIPAL", label: "Principal", icon: Briefcase, email: "principal@iosjaysingpur.in" },
-  { role: "TEACHER", label: "Teacher", icon: BookOpenCheck, email: "rakesh.joshi@iosjaysingpur.in" },
-  { role: "ACCOUNTANT", label: "Accounts", icon: Calculator, email: "accounts@iosjaysingpur.in" },
+  { role: "SCHOOL_ADMIN", label: "Admin", icon: UserCog, email: "admin@aasiom.in" },
+  { role: "PRINCIPAL", label: "Principal", icon: Briefcase, email: "principal@aasiom.in" },
+  { role: "TEACHER", label: "Teacher", icon: BookOpenCheck, email: "rakesh.joshi@aasiom.in" },
+  { role: "ACCOUNTANT", label: "Accounts", icon: Calculator, email: "accounts@aasiom.in" },
   { role: "PARENT", label: "Parent", icon: HeartHandshake, email: "parent@mail.com" },
-  { role: "STUDENT", label: "Student", icon: GraduationCap, email: "student@iosjaysingpur.in" },
+  { role: "STUDENT", label: "Student", icon: GraduationCap, email: "student@aasiom.in" },
 ];
 
 function LoginForm() {
@@ -82,7 +82,7 @@ function LoginForm() {
     <form onSubmit={submit} className="w-full max-w-[420px]">
       <div className="mb-8 lg:hidden"><Logo /></div>
       <h1 className="font-display text-3xl font-bold tracking-tight">Welcome back</h1>
-      <p className="mt-2 text-sm text-muted">Sign in to the IOS Jaysingpur school portal.</p>
+      <p className="mt-2 text-sm text-muted">Sign in to the Aasiom school portal.</p>
       {params.get("expired") && <p className="mt-4 rounded-xl bg-warning-soft px-3 py-2 text-sm text-warning">Your session expired. Please sign in again.</p>}
 
       <p className="label mt-7">I am signing in as</p>
@@ -101,7 +101,7 @@ function LoginForm() {
         <span className="label">Email</span>
         <div className="relative">
           <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-subtle" />
-          <input suppressHydrationWarning className="input h-11 pl-10" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@iosjaysingpur.in" />
+          <input suppressHydrationWarning className="input h-11 pl-10" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@aasiom.in" />
         </div>
       </label>
       <label className="mt-4 block">
@@ -130,7 +130,7 @@ function LoginForm() {
           <Sparkles className="mr-1 inline h-3.5 w-3.5 text-warning" /> Demo mode — pick any role above and sign in. No real data is used.
         </p>
       )}
-      <p className="mt-6 text-center text-sm text-muted">New to IOS? <Link href="/enquiry" className="font-semibold text-primary hover:underline">Send an admission enquiry</Link></p>
+      <p className="mt-6 text-center text-sm text-muted">New here? <Link href="/enquiry" className="font-semibold text-primary hover:underline">Send an admission enquiry</Link></p>
       <p className="mt-8 flex items-center justify-center gap-1.5 text-xs text-subtle"><ShieldCheck className="h-3.5 w-3.5" /> Secured with role-based access & audit logging</p>
     </form>
   );
@@ -147,8 +147,8 @@ export default function LoginPage() {
         <div className="relative flex items-center gap-3">
           <LogoMark className="h-11 w-11" />
           <div>
-            <p className="font-display text-lg font-extrabold">International Olympiad School</p>
-            <p className="text-xs uppercase tracking-[0.2em] text-white/60">Jaysingpur · Shivar Education Society</p>
+            <p className="font-display text-lg font-extrabold">Aasiom</p>
+            <p className="text-xs uppercase tracking-[0.2em] text-white/60">Aasiom Education Society</p>
           </div>
         </div>
 
@@ -158,13 +158,13 @@ export default function LoginPage() {
           </span>
           <h2 className="mt-5 font-display text-[44px] font-extrabold leading-[1.08] tracking-tight">
             Explore. Dream. Achieve.<br />
-            <span className="bg-gradient-to-r from-sky-300 via-emerald-300 to-amber-200 bg-clip-text text-transparent">Together, at IOS.</span>
+            <span className="bg-gradient-to-r from-sky-300 via-emerald-300 to-amber-200 bg-clip-text text-transparent">Together, at Aasiom.</span>
           </h2>
           <p className="mt-4 max-w-md text-[15px] leading-relaxed text-white/70">
-            One school app for IOS Jaysingpur — attendance, homework, results, fees and notices for teachers, parents and students.
+            One school app for Aasiom — attendance, homework, results, fees and notices for teachers, parents and students.
           </p>
           <ul className="mt-7 grid max-w-md grid-cols-2 gap-3 text-sm text-white/80">
-            {["Olympiad-focused learning", "Live attendance & homework", "Online fee payments", "Report cards & analytics"].map((t) => (
+            {["Student & staff records", "Live attendance & homework", "Online fee payments", "Report cards & analytics"].map((t) => (
               <li key={t} className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-emerald-300" /> {t}</li>
             ))}
           </ul>
@@ -184,7 +184,7 @@ export default function LoginPage() {
           <p className="mt-1 text-xs text-emerald-300">+12.4% vs last term</p>
         </div>
 
-        <p className="relative mt-10 text-xs text-white/40">© 2026 Shivar Education Society · Powered by IOS School OS</p>
+        <p className="relative mt-10 text-xs text-white/40">© 2026 Aasiom Education Society · Powered by Aasiom School OS</p>
       </div>
 
       {/* Form */}

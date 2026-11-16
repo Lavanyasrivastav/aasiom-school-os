@@ -15,7 +15,7 @@ export const NAV: NavGroup[] = [
     { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, roles: ALL },
     { href: "/approvals", label: "Approvals", icon: CheckCircle2, roles: MGMT, badgeKey: "approvals" },
     { href: "/calendar", label: "Calendar", icon: CalendarDays, roles: ALL },
-    { href: "/school", label: "About IOS", icon: School, roles: ALL },
+    { href: "/school", label: "About school", icon: School, roles: ALL },
   ]},
   { label: "People", items: [
     { href: "/admissions", label: "Admissions", icon: UserPlus, roles: [...MGMT, "STAFF"], badgeKey: "admissions" },

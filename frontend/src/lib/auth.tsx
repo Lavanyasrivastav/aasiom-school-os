@@ -16,7 +16,7 @@ interface AuthState {
   switchRole: (role: Role) => Promise<void>;
 }
 const Ctx = createContext<AuthState | null>(null);
-const KEY = "ios.session";
+const KEY = "aasiom.session";
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<SessionUser | null>(null);
@@ -42,7 +42,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     api.auth.signOut().catch(() => { /* already signed out */ });
     persist(null);
   }, []);
-  const switchRole = useCallback(async (role: Role) => { const u = await api.auth.signIn("demo@iosjaysingpur.in", "", role); persist(u); }, []);
+  const switchRole = useCallback(async (role: Role) => { const u = await api.auth.signIn("demo@aasiom.in", "", role); persist(u); }, []);
 
   return <Ctx.Provider value={{ user, ready, signIn, signOut, switchRole }}>{children}</Ctx.Provider>;
 }

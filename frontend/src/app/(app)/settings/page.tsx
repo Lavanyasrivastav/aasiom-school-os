@@ -37,14 +37,14 @@ function SchoolProfile() {
     <div className="grid gap-4 lg:grid-cols-3">
       <Card className="p-6 lg:col-span-2">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="School name" className="sm:col-span-2"><Input defaultValue="International Olympiad School" /></Field>
-          <Field label="Society / trust"><Input defaultValue="Shivar Education Society" /></Field>
+          <Field label="School name" className="sm:col-span-2"><Input defaultValue="Aasiom" /></Field>
+          <Field label="Society / trust"><Input defaultValue="Aasiom Education Society" /></Field>
           <Field label="Board"><Select defaultValue="State Board"><option>State Board</option><option>CBSE</option><option>ICSE</option></Select></Field>
           <Field label="UDISE code"><Input defaultValue="2725XXXXXXX" /></Field>
           <Field label="Affiliation no."><Input defaultValue="1130XXX" /></Field>
-          <Field label="Address" className="sm:col-span-2"><Input defaultValue="Ankali–Kolhapur Bypass Road, near Jaysingpur Railway Station, Jaysingpur, Tal. Shirol, Dist. Kolhapur, Maharashtra 416101" /></Field>
+          <Field label="Address" className="sm:col-span-2"><Input defaultValue="School Campus, Main Road, Your City, Your State 000000" /></Field>
           <Field label="Phone"><Input defaultValue="+91 2112 22XXXX" /></Field>
-          <Field label="Email"><Input defaultValue="office@iosjaysingpur.in" /></Field>
+          <Field label="Email"><Input defaultValue="office@aasiom.in" /></Field>
           <Field label="Time zone" hint="All dates and attendance use this zone"><Select><option>Asia/Kolkata (IST, UTC+05:30)</option></Select></Field>
           <Field label="Current academic year"><Select><option>2026-27</option></Select></Field>
         </div>
@@ -149,10 +149,10 @@ function RolesMatrix() {
 }
 
 const USERS = [
-  ["Admin Office", "admin@iosjaysingpur.in", "SCHOOL_ADMIN", "Active", "Today, 08:58"], ["Mrs. Amrita Chougule", "principal@iosjaysingpur.in", "PRINCIPAL", "Active", "Yesterday"],
-  ["Rakesh Joshi", "rakesh.joshi@iosjaysingpur.in", "TEACHER", "Active", "Today, 07:42"], ["Pravin Lunawat", "accounts@iosjaysingpur.in", "ACCOUNTANT", "Active", "Today, 09:40"],
-  ["Ganesh Phadtare", "office@iosjaysingpur.in", "STAFF", "Active", "2 days ago"], ["Sachin Jadhav", "sachin.jadhav@iosjaysingpur.in", "TEACHER", "Invited", "—"],
-  ["Anita Deshmukh", "anita.deshmukh@iosjaysingpur.in", "TEACHER", "Suspended", "3 weeks ago"],
+  ["Admin Office", "admin@aasiom.in", "SCHOOL_ADMIN", "Active", "Today, 08:58"], ["Mrs. Meera Kulkarni", "principal@aasiom.in", "PRINCIPAL", "Active", "Yesterday"],
+  ["Rakesh Joshi", "rakesh.joshi@aasiom.in", "TEACHER", "Active", "Today, 07:42"], ["Pravin Lunawat", "accounts@aasiom.in", "ACCOUNTANT", "Active", "Today, 09:40"],
+  ["Ganesh Phadtare", "office@aasiom.in", "STAFF", "Active", "2 days ago"], ["Sachin Jadhav", "sachin.jadhav@aasiom.in", "TEACHER", "Invited", "—"],
+  ["Anita Deshmukh", "anita.deshmukh@aasiom.in", "TEACHER", "Suspended", "3 weeks ago"],
 ] as const;
 
 function UsersTab() {
@@ -175,7 +175,7 @@ function UsersTab() {
         ))}</tbody>
       </table></div>
       <Modal open={open} onClose={() => setOpen(false)} title="Invite a user" footer={<><Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button><Button onClick={() => { setOpen(false); toast({ kind: "success", title: "Invitation sent" }); }}>Send invite</Button></>}>
-        <div className="grid gap-4"><Field label="Email"><Input type="email" placeholder="name@iosjaysingpur.in" /></Field><Field label="Role"><Select>{ROLES.map((r) => <option key={r}>{ROLE_LABEL[r]}</option>)}</Select></Field><Field label="Link to staff / guardian record" hint="Required for teacher, parent and student roles"><Input placeholder="Search…" /></Field></div>
+        <div className="grid gap-4"><Field label="Email"><Input type="email" placeholder="name@aasiom.in" /></Field><Field label="Role"><Select>{ROLES.map((r) => <option key={r}>{ROLE_LABEL[r]}</option>)}</Select></Field><Field label="Link to staff / guardian record" hint="Required for teacher, parent and student roles"><Input placeholder="Search…" /></Field></div>
       </Modal>
     </Card>
   );

@@ -11,7 +11,7 @@ async function main() {
   const app = await createApp(handle.db, config);
   app.enableShutdownHooks();
   await app.listen(config.port, config.host);
-  new Logger("Bootstrap").log(`IOS School OS API on http://${config.host}:${config.port}/api/v1 (db: ${config.databaseUrl.startsWith("pglite:") ? config.databaseUrl : "postgres"})`);
+  new Logger("Bootstrap").log(`Aasiom School OS API on http://${config.host}:${config.port}/api/v1 (db: ${config.databaseUrl.startsWith("pglite:") ? config.databaseUrl : "postgres"})`);
   // Keep-alive for free hosting (Render sleeps a service after 15 min without inbound traffic).
   // Pings our own public URL every 6 min. Render sets RENDER_EXTERNAL_URL; KEEP_ALIVE_URL overrides it; "off" disables.
   const keepAliveUrl = process.env.KEEP_ALIVE_URL ?? (process.env.RENDER_EXTERNAL_URL ? `${process.env.RENDER_EXTERNAL_URL}/api/v1/health` : "");

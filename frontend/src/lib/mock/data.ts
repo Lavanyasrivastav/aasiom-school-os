@@ -65,7 +65,7 @@ export const designations: Designation[] = ["Principal","Vice Principal","Head o
   .map((name, i) => ({ id: `des-${i}`, name, status: "ACTIVE" }));
 
 const staffSeed: [string, "M" | "F", number, number, string][] = [
-  ["Mrs. Amrita Chougule","F",0,7,"M.Sc., B.Ed."],["Suresh Patil","M",1,1,"M.Sc., B.Ed."],
+  ["Mrs. Meera Kulkarni","F",0,7,"M.Sc., B.Ed."],["Suresh Patil","M",1,1,"M.Sc., B.Ed."],
   ["Anita Deshmukh","F",2,0,"M.A. English, B.Ed."],["Rakesh Joshi","M",2,1,"M.Sc. Maths, B.Ed."],["Sneha Gandhi","F",2,2,"M.Sc. Physics, B.Ed."],
   ["Prashant Pawar","M",2,3,"M.A. History, B.Ed."],["Kiran Shah","F",6,6,"Montessori Diploma"],["Vikram Shinde","M",2,4,"MCA"],
   ["Pooja Mehta","F",3,0,"M.A. Marathi, B.Ed."],["Amol Kadam","M",3,1,"B.Sc., B.Ed."],["Rupali Jadhav","F",3,2,"M.Sc. Chemistry, B.Ed."],
@@ -84,7 +84,7 @@ export const staff: Staff[] = staffSeed.map(([fullName, gender, des, dep, qualif
     employmentType: i % 9 === 8 ? "CONTRACT" : "PERMANENT",
     joiningDate: `${2008 + (i % 17)}-${pad(int(1, 12), 2)}-${pad(int(1, 28), 2)}`,
     canTeach: teach, departmentId: `dep-${des === 7 || des === 8 ? (des === 7 ? 8 : 7) : dep}`, designationId: `des-${des}`,
-    email: `${fullName.replace(/^(Dr|Mrs|Mr). /, "").toLowerCase().replace(/[^a-z ]/g, "").split(" ").join(".")}@iosjaysingpur.in`,
+    email: `${fullName.replace(/^(Dr|Mrs|Mr). /, "").toLowerCase().replace(/[^a-z ]/g, "").split(" ").join(".")}@aasiom.in`,
     phone: `+91 9${int(100000000, 999999999)}`, qualification, experienceYears: int(2, 26),
     monthlySalary: des === 0 ? 115000 : des <= 2 ? int(68000, 82000) : des <= 5 ? int(32000, 58000) : int(22000, 38000),
     status: i === 33 ? "INACTIVE" : "ACTIVE",
@@ -386,7 +386,7 @@ export const auditEvents: AuditEvent[] = [
   ["2026-11-07T09:30:02","Admin Office","UPDATE","student","Updated guardian phone for Kavya Jadhav"],
   ["2026-11-07T09:15:48","Admin Office","CREATE","enrollment","Enrolled Ira Mehta into Class 3-B (EN26-0518)"],
   ["2026-11-07T08:58:20","Admin Office","LOGIN","session","Signed in from school-office device"],
-  ["2026-11-06T17:22:05","Mrs. Amrita Chougule","APPROVE","approval","Approved earned leave for Komal Doshi"],
+  ["2026-11-06T17:22:05","Mrs. Meera Kulkarni","APPROVE","approval","Approved earned leave for Komal Doshi"],
   ["2026-11-06T16:01:44","Admin Office","PRINT","document","Printed bonafide certificate for Soham Patil"],
   ["2026-11-06T14:12:31","Admin Office","CREATE","teaching_assignment","Assigned Harshad Mane as subject teacher (CSC) to 8-C"],
   ["2026-11-06T11:40:10","Admin Office","ARCHIVE","designation","Archived designation 'Peon (temp)'"],

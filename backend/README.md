@@ -1,6 +1,6 @@
-# IOS School OS — Backend
+# Aasiom School OS — Backend
 
-The REST API for the Shivar Education Society School ERP. Built with NestJS, PostgreSQL (Drizzle ORM) and Zod, following the consolidated SRS (CD1, 7 Nov 2026). It serves everything the frontend in `../frontend` calls, under `/api/v1`, using the same response shapes as the frontend's contract (`frontend/src/lib/api/mock.ts`).
+The REST API for Aasiom School ERP, a general-purpose school management system. Built with NestJS, PostgreSQL (Drizzle ORM) and Zod, following the consolidated SRS (CD1, 7 Nov 2026). It serves everything the frontend in `../frontend` calls, under `/api/v1`, using the same response shapes as the frontend's contract (`frontend/src/lib/api/mock.ts`).
 
 All data shipped with it is **synthetic**. Do not load real student, guardian or staff data until the SRS gates are closed: production sign-in policy (SD-008), legal review (DPDP) and hosting/backup decisions.
 
@@ -27,17 +27,17 @@ The frontend's origin must be listed in `CORS_ORIGINS` (default `http://localhos
 
 ### Demo accounts
 
-`npm run db:seed` / `db:reset` create one account per role. The password is `SEED_DEMO_PASSWORD` (default `Ios@2026`). Change it before anyone else can reach the server.
+`npm run db:seed` / `db:reset` create one account per role. The password is `SEED_DEMO_PASSWORD` (default `Aasiom@2026`). Change it before anyone else can reach the server.
 
 | Role | Email | Linked to |
 |---|---|---|
-| School admin | admin@iosjaysingpur.in | — |
-| Principal | principal@iosjaysingpur.in | staff st-001 |
-| Teacher | rakesh.joshi@iosjaysingpur.in | staff st-004 |
-| Accountant | accounts@iosjaysingpur.in | staff st-022 |
-| Office staff | office@iosjaysingpur.in | staff st-024 |
+| School admin | admin@aasiom.in | — |
+| Principal | principal@aasiom.in | staff st-001 |
+| Teacher | rakesh.joshi@aasiom.in | staff st-004 |
+| Accountant | accounts@aasiom.in | staff st-022 |
+| Office staff | office@aasiom.in | staff st-024 |
 | Parent | parent@mail.com | two children |
-| Student | student@iosjaysingpur.in | own record |
+| Student | student@aasiom.in | own record |
 
 ### Using real PostgreSQL
 

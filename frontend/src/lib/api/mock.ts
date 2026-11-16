@@ -67,13 +67,13 @@ const pageOf = <T,>(items: T[], page = 1, pageSize = 25): Paged<T> =>
   ({ items: items.slice((page - 1) * pageSize, page * pageSize), total: items.length, page, pageSize });
 
 const roleUsers: Record<Role, SessionUser> = {
-  SCHOOL_ADMIN: { id: "u-admin", name: "Admin Office", email: "admin@iosjaysingpur.in", role: "SCHOOL_ADMIN", title: "School Administrator" },
-  PRINCIPAL: { id: "u-principal", name: "Mrs. Amrita Chougule", email: "principal@iosjaysingpur.in", role: "PRINCIPAL", title: "Principal" },
-  TEACHER: { id: "u-teacher", name: "Rakesh Joshi", email: "rakesh.joshi@iosjaysingpur.in", role: "TEACHER", title: "HOD Mathematics", linkedIds: ["st-004"] },
-  ACCOUNTANT: { id: "u-acc", name: "Pravin Lunawat", email: "accounts@iosjaysingpur.in", role: "ACCOUNTANT", title: "Accountant" },
-  STAFF: { id: "u-staff", name: "Ganesh Phadtare", email: "office@iosjaysingpur.in", role: "STAFF", title: "Office Clerk" },
+  SCHOOL_ADMIN: { id: "u-admin", name: "Admin Office", email: "admin@aasiom.in", role: "SCHOOL_ADMIN", title: "School Administrator" },
+  PRINCIPAL: { id: "u-principal", name: "Mrs. Meera Kulkarni", email: "principal@aasiom.in", role: "PRINCIPAL", title: "Principal" },
+  TEACHER: { id: "u-teacher", name: "Rakesh Joshi", email: "rakesh.joshi@aasiom.in", role: "TEACHER", title: "HOD Mathematics", linkedIds: ["st-004"] },
+  ACCOUNTANT: { id: "u-acc", name: "Pravin Lunawat", email: "accounts@aasiom.in", role: "ACCOUNTANT", title: "Accountant" },
+  STAFF: { id: "u-staff", name: "Ganesh Phadtare", email: "office@aasiom.in", role: "STAFF", title: "Office Clerk" },
   PARENT: { id: "u-parent", name: "", email: "parent@mail.com", role: "PARENT", title: "Parent", linkedIds: [] },
-  STUDENT: { id: "u-student", name: "", email: "student@iosjaysingpur.in", role: "STUDENT", title: "Student", linkedIds: [] },
+  STUDENT: { id: "u-student", name: "", email: "student@aasiom.in", role: "STUDENT", title: "Student", linkedIds: [] },
 };
 // Parent/student demo accounts are wired to a real record in the dataset
 {

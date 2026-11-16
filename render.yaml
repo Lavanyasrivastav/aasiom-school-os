@@ -1,4 +1,4 @@
-# Render Blueprint — IOS School OS (frontend + API + PostgreSQL)
+# Render Blueprint — Aasiom School OS (frontend + API + PostgreSQL)
 # Render dashboard → New → Blueprint → pick this repo → Apply.
 # If Render gives a service a different URL than the names below, update CORS_ORIGINS and API_PROXY_TARGET.
 
@@ -33,7 +33,7 @@ services:
       - key: CORS_ORIGINS
         value: https://ios-erp-web.onrender.com
       - key: SEED_DEMO_PASSWORD
-        value: Ios@2026
+        value: Aasiom@2026
 
   # Next.js web app — proxies /api/v1 to the API so the session cookie is first-party
   - type: web

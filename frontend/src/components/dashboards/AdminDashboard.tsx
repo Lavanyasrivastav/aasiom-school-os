@@ -58,7 +58,7 @@ export function AdminDashboard({ principal }: { principal?: boolean }) {
     <>
       <WelcomeBanner
         title={`Good morning, ${user?.name.split(" ").slice(principal ? 1 : 0, principal ? 2 : 1).join(" ")} 👋`}
-        subtitle={principal ? "Here is how IOS is doing today — academics, attendance, finances and approvals at a glance." : "Everything happening across the school today, in one place."}
+        subtitle={principal ? "Here is how the school is doing today — academics, attendance, finances and approvals at a glance." : "Everything happening across the school today, in one place."}
         actions={<>
           <BannerAction href="/admissions" icon={UserPlus}>New admission</BannerAction>
           <BannerAction href="/attendance" icon={ClipboardCheck}>Attendance</BannerAction>

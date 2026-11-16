@@ -18,14 +18,14 @@ const FACILITIES = [
   { icon: Cpu, title: "Computer lab", desc: "Hands-on computer-based learning and coding for every class." },
   { icon: Library, title: "Library", desc: "A growing collection of books, periodicals and reference material." },
   { icon: FlaskConical, title: "Chemistry laboratory", desc: "Safe, fully equipped lab for practical science learning." },
-  { icon: Brain, title: "Olympiad & innovation lab", desc: "Olympiad-focused preparation, projects and innovation activities." },
+  { icon: Brain, title: "Innovation lab", desc: "Science, robotics and project-based innovation activities." },
   { icon: Trophy, title: "Playgrounds & sports", desc: "Dynamic playgrounds for athletics, team sports and fitness." },
   { icon: Music, title: "Arts & music", desc: "Music, dance, drawing and clubs to build confidence and creativity." },
   { icon: ShieldCheck, title: "Safe campus", desc: "Anti-bullying policy, counselling and special-education support." },
 ];
 
 const WHY = [
-  "Strong academic programme with Olympiad-focused learning",
+  "Strong academic programme with concept-based learning",
   "Phonics and spoken-English focus from the early years",
   "Project-based learning and technology in every classroom",
   "Character education, discipline and life skills",
@@ -68,7 +68,7 @@ export default function SchoolPage() {
   const [tab, setTab] = useState<Tab>("about");
   return (
     <>
-      <PageHeader title="About IOS" subtitle={`${SCHOOL.name}, Jaysingpur · run by ${SCHOOL.society}`}
+      <PageHeader title="About school" subtitle={`${SCHOOL.name} · run by ${SCHOOL.society}`}
         actions={<>
           <a href={SCHOOL.website} target="_blank" rel="noreferrer"><Button variant="outline"><Globe className="h-4 w-4" /> Website</Button></a>
           <Link href="/enquiry"><Button><ClipboardList className="h-4 w-4" /> Admission enquiry</Button></Link>
@@ -81,12 +81,12 @@ export default function SchoolPage() {
           <LogoMark className="h-20 w-20 shrink-0 drop-shadow-xl" />
           <div className="min-w-0 flex-1">
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-white/60">{SCHOOL.society}</p>
-            <h2 className="mt-1 font-display text-2xl font-extrabold sm:text-3xl">{SCHOOL.name}, Jaysingpur</h2>
+            <h2 className="mt-1 font-display text-2xl font-extrabold sm:text-3xl">{SCHOOL.name}</h2>
             <p className="mt-2 text-lg font-semibold text-amber-200">{SCHOOL.tagline}</p>
-            <p className="mt-3 flex items-start gap-2 text-sm text-white/75"><MapPin className="mt-0.5 h-4 w-4 shrink-0" /> {SCHOOL.landmark}, Jaysingpur 416101</p>
+            <p className="mt-3 flex items-start gap-2 text-sm text-white/75"><MapPin className="mt-0.5 h-4 w-4 shrink-0" /> {SCHOOL.landmark}</p>
           </div>
           <div className="grid shrink-0 grid-cols-2 gap-3 sm:w-72">
-            {[["4.2 ★", "Google rating"], ["Nur – X", "Classes"], ["English", "Medium"], ["8:30 – 3", "Mon – Sat"]].map(([v, l]) => (
+            {[["Nur – XII", "Classes"], ["CBSE / State", "Board"], ["English", "Medium"], ["8:30 – 3", "Mon – Sat"]].map(([v, l]) => (
               <div key={l} className="rounded-xl border border-white/15 bg-white/10 p-3 backdrop-blur"><p className="font-display text-lg font-bold">{v}</p><p className="text-[11px] text-white/65">{l}</p></div>
             ))}
           </div>
@@ -113,7 +113,7 @@ export default function SchoolPage() {
           </Card>
           <div className="grid content-start gap-6">
             <Card>
-              <CardHeader title="Why choose IOS" icon={<Award className="h-4 w-4" />} />
+              <CardHeader title="Why choose us" icon={<Award className="h-4 w-4" />} />
               <ul className="grid gap-2.5 p-5 text-sm">
                 {WHY.map((w) => <li key={w} className="flex gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" />{w}</li>)}
               </ul>
@@ -123,7 +123,7 @@ export default function SchoolPage() {
               <div className="p-5">
                 <Quote className="h-6 w-6 text-primary/40" />
                 <p className="mt-2 text-sm leading-relaxed">The teachers focus on phonics and spoken English, and my child&apos;s communication has improved a lot. Very caring staff.</p>
-                <div className="mt-4 flex items-center gap-3"><Avatar name="Sonali Hankare" size={32} /><div><p className="text-sm font-semibold">Sonali Jitesh Hankare</p><p className="text-xs text-muted">Parent</p></div></div>
+                <div className="mt-4 flex items-center gap-3"><Avatar name="Priya Sharma" size={32} /><div><p className="text-sm font-semibold">Priya Sharma</p><p className="text-xs text-muted">Parent</p></div></div>
               </div>
             </Card>
           </div>
@@ -191,8 +191,8 @@ export default function SchoolPage() {
                 { icon: Phone, label: "Phone", value: SCHOOL.phone, href: `tel:+${SCHOOL.phoneRaw}` },
                 { icon: MessageCircle, label: "WhatsApp", value: SCHOOL.phone, href: SCHOOL.social.whatsapp },
                 { icon: Mail, label: "Email", value: SCHOOL.email, href: `mailto:${SCHOOL.email}` },
-                { icon: Instagram, label: "Instagram", value: "@ios_jaysingpur", href: SCHOOL.social.instagram },
-                { icon: Youtube, label: "YouTube", value: "@ioschooljsp", href: SCHOOL.social.youtube },
+                { icon: Instagram, label: "Instagram", value: SCHOOL.social.instagramHandle, href: SCHOOL.social.instagram },
+                { icon: Youtube, label: "YouTube", value: SCHOOL.social.youtubeHandle, href: SCHOOL.social.youtube },
               ].map((c) => (
                 <a key={c.label} href={c.href} target="_blank" rel="noreferrer" className={cn("group flex gap-3 rounded-xl border p-4 transition hover:border-primary/40", c.label === "Address" && "sm:col-span-2")}>
                   <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary-soft text-primary"><c.icon className="h-5 w-5" /></div>

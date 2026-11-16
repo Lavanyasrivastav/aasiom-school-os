@@ -29,11 +29,11 @@ async function main() {
     await handle.migrate();
     console.log("Migrations applied.");
     if (cmd === "seed" || cmd === "reset") {
-      const password = process.env.SEED_DEMO_PASSWORD || "Ios@2026";
+      const password = process.env.SEED_DEMO_PASSWORD || "Aasiom@2026";
       const t = Date.now();
       const r = await seed(handle.db, { password });
       console.log(`Seeded ${r.students} students, ${r.staff} staff, ${r.attendanceRows} attendance rows in ${((Date.now() - t) / 1000).toFixed(1)}s.`);
-      console.log(`Demo accounts (password from SEED_DEMO_PASSWORD${process.env.SEED_DEMO_PASSWORD ? "" : ", default Ios@2026"}):\n  ${r.accounts.join("\n  ")}`);
+      console.log(`Demo accounts (password from SEED_DEMO_PASSWORD${process.env.SEED_DEMO_PASSWORD ? "" : ", default Aasiom@2026"}):\n  ${r.accounts.join("\n  ")}`);
     }
   } finally {
     await handle.close();

@@ -74,7 +74,7 @@ function IdCardDoc({ s }: { s: Profile }) {
       {/* front */}
       <div className="w-full max-w-[300px] shrink-0 overflow-hidden rounded-2xl bg-white text-slate-900 shadow-2xl">
         <div className="relative bg-gradient-to-br from-[#13294b] to-[#3b5bdb] px-5 pb-14 pt-4 text-white">
-          <div className="flex items-center gap-2"><LogoMark className="h-8 w-8" /><div><p className="text-[13px] font-extrabold leading-tight">International Olympiad School</p><p className="text-[9px] text-white/70">Jaysingpur · AY 2026-27</p></div></div>
+          <div className="flex items-center gap-2"><LogoMark className="h-8 w-8" /><div><p className="text-[13px] font-extrabold leading-tight">Aasiom</p><p className="text-[9px] text-white/70">AY 2026-27</p></div></div>
         </div>
         <div className="relative z-10 -mt-11 flex flex-col items-center px-5 pb-5">
           <Avatar name={s.fullName} size={88} className="ring-4 ring-white" />
@@ -97,7 +97,7 @@ function IdCardDoc({ s }: { s: Profile }) {
           <div className="grid h-16 w-16 grid-cols-6 gap-px bg-white p-1 ring-1 ring-slate-200">{Array.from({ length: 36 }).map((_, i) => <span key={i} className={([...s.id].reduce((a, c) => a + c.charCodeAt(0), 0) * (i + 3)) % 3 ? "bg-slate-900" : "bg-white"} />)}</div>
           <div className="text-center text-[10px] text-slate-500"><div className="mb-1 h-8 w-24 border-b border-slate-300" />Principal</div>
         </div>
-        <p className="mt-3 text-center text-[9px] text-slate-400">If found, please return to International Olympiad School, Jaysingpur</p>
+        <p className="mt-3 text-center text-[9px] text-slate-400">If found, please return to Aasiom</p>
       </div>
     </div>
   );
@@ -113,8 +113,8 @@ function Certificate({ kind, s, purpose }: { kind: Exclude<DocId, "id">; s: Prof
       <LogoMark className="pointer-events-none absolute left-1/2 top-1/2 h-72 w-72 -translate-x-1/2 -translate-y-1/2 opacity-[0.04]" />
       <div className="relative text-center">
         <LogoMark className="mx-auto h-16 w-16" />
-        <p className="mt-3 font-display text-2xl font-extrabold text-[#13294b]">International Olympiad School</p>
-        <p className="text-xs text-slate-500">Run by Shivar Education Society · Ankali–Kolhapur Bypass Road, near Jaysingpur Railway Station, Jaysingpur, Tal. Shirol, Dist. Kolhapur, Maharashtra 416101 · UDISE 2725XXXXXXX</p>
+        <p className="mt-3 font-display text-2xl font-extrabold text-[#13294b]">Aasiom</p>
+        <p className="text-xs text-slate-500">Run by Aasiom Education Society · School Campus, Main Road, Your City, Your State 000000 · UDISE 2725XXXXXXX</p>
         <div className="mx-auto mt-5 inline-block border-y-2 border-[#13294b] px-6 py-1.5 font-display text-lg font-bold uppercase tracking-[0.2em] text-[#13294b]">{title}</div>
       </div>
       <div className="relative mt-6 flex justify-between text-xs text-slate-500"><span>Ref. No. AES/{kind.toUpperCase()}/2026/{s.admissionNumber.split("/").pop()}</span><span>Date: 7 November 2026</span></div>
@@ -148,7 +148,7 @@ function Certificate({ kind, s, purpose }: { kind: Exclude<DocId, "id">; s: Prof
       )}
       <div className="relative mt-16 flex items-end justify-between text-sm">
         <div className="grid h-20 w-20 place-items-center rounded-full border-2 border-dashed border-[#13294b]/40 text-center text-[9px] font-bold uppercase text-[#13294b]/50">School<br />seal</div>
-        <div className="text-center"><div className="mb-1 h-10 w-44 border-b border-slate-400" /><p className="font-semibold">Principal</p><p className="text-xs text-slate-500">Mrs. Amrita Chougule</p></div>
+        <div className="text-center"><div className="mb-1 h-10 w-44 border-b border-slate-400" /><p className="font-semibold">Principal</p><p className="text-xs text-slate-500">Mrs. Meera Kulkarni</p></div>
       </div>
       {kind === "lc" && <div className="relative mt-6"><Badge tone="warning">Draft — issuing requires principal approval</Badge></div>}
     </div>

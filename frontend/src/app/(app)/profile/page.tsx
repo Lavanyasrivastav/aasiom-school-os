@@ -50,7 +50,7 @@ export default function ProfilePage() {
               <Button variant="outline" onClick={() => toast({ kind: "info", title: "Password change", description: "Available once production sign-in (SD-008) is built." })}>Change password</Button>
               <p className="label mt-6">Active sessions</p>
               <ul className="space-y-2">
-                {[[Monitor, "Chrome · Windows", "Jaysingpur · this device", true], [Smartphone, "IOS app · Android", "Last active 2 days ago", false]].map(([I, d, w, cur], i) => {
+                {[[Monitor, "Chrome · Windows", "Chrome · this device", true], [Smartphone, "Aasiom app · Android", "Last active 2 days ago", false]].map(([I, d, w, cur], i) => {
                   const Icon = I as typeof Monitor;
                   return <li key={i} className="flex items-center gap-3 rounded-xl border p-3"><Icon className="h-5 w-5 text-subtle" /><div className="flex-1"><p className="text-sm font-medium">{d as string}</p><p className="text-xs text-muted">{w as string}</p></div>{cur ? <Badge tone="success">Current</Badge> : <Button size="sm" variant="ghost"><LogOut className="h-3.5 w-3.5" /> Revoke</Button>}</li>;
                 })}

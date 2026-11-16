@@ -231,7 +231,7 @@ function ReportCard({ studentId }: { studentId: string }) {
       <Card className="print-area mx-auto max-w-4xl overflow-hidden">
         <div className="flex items-center gap-4 border-b bg-gradient-to-r from-[#13294b] to-[#2a4a8f] px-8 py-6 text-white">
           <LogoMark className="h-14 w-14" />
-          <div className="flex-1"><p className="font-display text-xl font-extrabold">International Olympiad School</p><p className="text-xs text-white/70">Shivar Education Society · Jaysingpur, Kolhapur · Affiliation No. 1130XXX</p></div>
+          <div className="flex-1"><p className="font-display text-xl font-extrabold">Aasiom</p><p className="text-xs text-white/70">Aasiom Education Society · Affiliation No. 1130XXX</p></div>
           <div className="text-right"><p className="text-xs uppercase tracking-widest text-white/60">Progress report</p><p className="font-display text-lg font-bold">AY 2026-27</p></div>
         </div>
         <div className="grid gap-4 border-b px-8 py-5 text-sm sm:grid-cols-4">

@@ -144,7 +144,7 @@ function Broadcast() {
   const toast = useToast();
   const [ch, setCh] = useState({ app: true, sms: true, whatsapp: false, email: false });
   const [aud, setAud] = useState("ALL_PARENTS");
-  const [msg, setMsg] = useState("Dear Parent, school will remain closed for Diwali vacation from 9 to 18 November. Classes resume on 19 November. — IOS Jaysingpur");
+  const [msg, setMsg] = useState("Dear Parent, school will remain closed for Diwali vacation from 9 to 18 November. Classes resume on 19 November. — Aasiom");
   const counts: Record<string, number> = { ALL_PARENTS: 1852, CLASS_10: 98, DEFAULTERS: 111, STAFF: 33, BELOW75: 64 };
   const n = counts[aud];
   const sms = Math.ceil(msg.length / 160);
@@ -157,9 +157,9 @@ function Broadcast() {
           </Select></Field>
           <Field label="Template"><Select onChange={(e) => e.target.value && setMsg(e.target.value)}>
             <option value="">Choose a template…</option>
-            <option value="Dear Parent, this is a reminder that Installment 3 fees are due on 31 December. Pay online via the parent portal. — IOS Jaysingpur">Fee reminder</option>
-            <option value="Dear Parent, your ward was absent today. Please inform the class teacher of the reason. — IOS Jaysingpur">Absence alert</option>
-            <option value="Dear Parent, the Parent–Teacher Meeting is on Saturday 21 November, 9 AM – 1 PM. — IOS Jaysingpur">PTM invitation</option>
+            <option value="Dear Parent, this is a reminder that Installment 3 fees are due on 31 December. Pay online via the parent portal. — Aasiom">Fee reminder</option>
+            <option value="Dear Parent, your ward was absent today. Please inform the class teacher of the reason. — Aasiom">Absence alert</option>
+            <option value="Dear Parent, the Parent–Teacher Meeting is on Saturday 21 November, 9 AM – 1 PM. — Aasiom">PTM invitation</option>
           </Select></Field>
           <Field label="Message" hint={`${msg.length} characters · ${sms} SMS credit${sms > 1 ? "s" : ""} per recipient`}><Textarea value={msg} onChange={(e) => setMsg(e.target.value)} className="min-h-[140px]" /></Field>
           <div>

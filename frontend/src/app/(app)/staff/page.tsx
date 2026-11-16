@@ -127,7 +127,7 @@ export default function StaffPage() {
           <Field label="Employment type"><Select><option>PERMANENT</option><option>CONTRACT</option><option>VISITING</option></Select></Field>
           <Field label="Can teach"><Select><option>Yes</option><option>No</option></Select></Field>
           <Field label="Phone"><Input placeholder="+91" /></Field>
-          <Field label="Email"><Input type="email" placeholder="name@iosjaysingpur.in" /></Field>
+          <Field label="Email"><Input type="email" placeholder="name@aasiom.in" /></Field>
         </div>
       </Modal>
     </>
