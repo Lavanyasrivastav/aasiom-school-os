@@ -41,7 +41,7 @@ export async function openDatabase(url: string): Promise<DbHandle> {
   const { Pool } = await import("pg");
   const { drizzle } = await import("drizzle-orm/node-postgres");
   const { migrate } = await import("drizzle-orm/node-postgres/migrator");
-  const pool = new Pool({ connectionString: url, max: 10 });
+  const pool = new Pool({ connectionString: url.replace(/([?&])channel_binding=[^&]*&?/, "$1").replace(/[?&]$/, ""), max: 10 });
   const db = drizzle(pool, { schema });
   return {
     db: db as unknown as Db,
