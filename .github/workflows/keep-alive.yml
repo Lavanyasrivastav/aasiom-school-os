@@ -12,3 +12,5 @@ jobs:
     steps:
       - name: Ping API health
         run: curl -fsS --max-time 120 --retry 2 https://ios-erp-api.onrender.com/api/v1/health || true
+      - name: Ping web app
+        run: curl -fsS --max-time 120 --retry 2 -o /dev/null https://ios-erp-web.onrender.com/login || true
