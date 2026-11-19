@@ -1,0 +1,122 @@
+/**
+ * Settings, master data, live role matrix, and the public admissions portal (SRS v2.1 §8, §10, P0-04..07).
+ */
+import { Body, Controller, Delete, Get, Inject, Param, Post, Put } from "@nestjs/common";
+import { and, asc, eq } from "drizzle-orm";
+import { z } from "zod";
+import { AuditService } from "../../common/audit.service";
+import { Ctx, Public, type RequestCtx, RequirePermission } from "../../common/context";
+import { badRequest, notFound, ZodPipe } from "../../common/errors";
+import { CountersService } from "../../common/counters.service";
+import { PERMISSIONS, ROLE_PERMISSIONS } from "../../common/permissions";
+import { screeningAllowed } from "../../common/stages";
+import { newId, todayIn } from "../../common/util";
+import { zDate, zName } from "../../common/validation";
+import { DB, type Db } from "../../database/db";
+import { admissions, masterDataValues, schoolProfile, schools } from "../../database/schema";
+import { isPlaceholder } from "../documents/documents.controller";
+
+const Profile = z.object({
+  udiseCode: z.string().trim().regex(/^\d{11}$/, "UDISE code must be 11 digits"),
+  affiliationNo: z.string().trim().regex(/^\d{6,10}$/, "Affiliation number must be 6-10 digits"),
+  address: z.string().trim().min(10).max(300),
+  dpoContact: z.string().trim().max(200).default(""),
+}).strict();
+const Master = z.object({ value: z.string().trim().min(1).max(80) }).strict();
+const TYPE = z.string().regex(/^[a-z_]{2,30}$/);
+const Apply = z.object({
+  applicantName: zName, gradeApplied: z.string().trim().min(1).max(40), guardianName: zName,
+  phone: z.string().trim().regex(/^[+0-9 ()-]{7,20}$/, "must be a phone number"), email: z.string().trim().email().max(150).optional(),
+  dateOfBirth: zDate.optional(), ageProof: z.string().trim().max(100).optional(), route: z.enum(["GENERAL", "RTE"]).default("GENERAL"),
+}).strict(); // no Aadhaar field exists: an Aadhaar number can never be a condition of applying (RTE s.14)
+
+@Controller()
+export class SettingsController {
+  constructor(@Inject(DB) private readonly db: Db, private readonly audit: AuditService, private readonly counters: CountersService) {}
+
+  @RequirePermission("settings:read")
+  @Get("settings/school")
+  async school(@Ctx() ctx: RequestCtx) {
+    const [[s], [p]] = await Promise.all([
+      this.db.select().from(schools).where(eq(schools.id, ctx.schoolId)),
+      this.db.select().from(schoolProfile).where(eq(schoolProfile.schoolId, ctx.schoolId)),
+    ]);
+    const complete = !!p && !isPlaceholder(p.udiseCode) && !isPlaceholder(p.affiliationNo) && !isPlaceholder(p.address);
+    return { name: s.name, code: s.code, udiseCode: p?.udiseCode ?? "", affiliationNo: p?.affiliationNo ?? "", address: p?.address ?? "", dpoContact: p?.dpoContact ?? "", identityComplete: complete };
+  }
+
+  @RequirePermission("settings:write")
+  @Put("settings/school")
+  async saveSchool(@Ctx() ctx: RequestCtx, @Body(new ZodPipe(Profile)) b: z.infer<typeof Profile>) {
+    await this.db.transaction(async (tx) => {
+      await tx.insert(schoolProfile).values({ schoolId: ctx.schoolId, ...b }).onConflictDoUpdate({ target: schoolProfile.schoolId, set: { ...b, updatedAt: new Date() } });
+      await this.audit.record(tx, ctx, "UPDATE", "school_profile", ctx.schoolId, "Updated school identity (UDISE, affiliation, address)");
+    });
+    return { ...b, identityComplete: true };
+  }
+
+  @RequirePermission("settings:read")
+  @Get("settings/masters/:type")
+  async masters(@Ctx() ctx: RequestCtx, @Param("type") type: string) {
+    const rows = await this.db.select().from(masterDataValues).where(and(eq(masterDataValues.schoolId, ctx.schoolId), eq(masterDataValues.type, type))).orderBy(asc(masterDataValues.value));
+    return rows.map((r) => ({ id: r.id, value: r.value }));
+  }
+
+  @RequirePermission("masters:write")
+  @Post("settings/masters/:type")
+  async addMaster(@Ctx() ctx: RequestCtx, @Param("type") type: string, @Body(new ZodPipe(Master)) b: z.infer<typeof Master>) {
+    if (!TYPE.safeParse(type).success) throw badRequest("Invalid master data type");
+    return this.db.transaction(async (tx) => {
+      const [m] = await tx.insert(masterDataValues).values({ id: newId("md"), schoolId: ctx.schoolId, type, value: b.value }).returning();
+      await this.audit.record(tx, ctx, "CREATE", "master_data", m.id, `Added ${type} value`);
+      return { id: m.id, value: m.value };
+    });
+  }
+
+  @RequirePermission("masters:write")
+  @Delete("settings/masters/:type/:id")
+  async delMaster(@Ctx() ctx: RequestCtx, @Param("type") type: string, @Param("id") id: string) {
+    const r = await this.db.delete(masterDataValues).where(and(eq(masterDataValues.id, id), eq(masterDataValues.schoolId, ctx.schoolId), eq(masterDataValues.type, type))).returning({ id: masterDataValues.id });
+    if (!r.length) throw notFound("Value");
+    await this.audit.record(this.db, ctx, "ARCHIVE", "master_data", id, `Removed ${type} value`);
+    return { ok: true };
+  }
+
+  /** The live permission matrix, replacing the static one the UI used to draw. */
+  @RequirePermission("settings:read")
+  @Get("settings/roles")
+  roles() {
+    return { permissions: PERMISSIONS, roles: Object.fromEntries(Object.entries(ROLE_PERMISSIONS).map(([r, s]) => [r, [...s]])) };
+  }
+
+  /* ----- public admissions portal ----- */
+  @Public()
+  @Post("public/applications")
+  async apply(@Body(new ZodPipe(Apply)) b: z.infer<typeof Apply>) {
+    const [s] = await this.db.select({ id: schools.id }).from(schools).limit(1);
+    if (!s) throw notFound("School");
+    return this.db.transaction(async (tx) => {
+      const n = await this.counters.next(tx, s.id, "application");
+      const referenceNo = `APP-${new Date().getFullYear()}-${String(n).padStart(5, "0")}`;
+      const [a] = await tx.insert(admissions).values({
+        id: newId("adm"), schoolId: s.id, applicantName: b.applicantName, gradeApplied: b.gradeApplied, guardianName: b.guardianName, phone: b.phone,
+        email: b.email ?? null, dateOfBirth: b.dateOfBirth ?? null, ageProof: b.ageProof ?? null, route: b.route,
+        stage: "APPLICATION", source: "WEBSITE", createdAt: todayIn(), referenceNo,
+      }).returning();
+      return {
+        referenceNo, stage: a.stage,
+        // Missing age proof never rejects an application; it follows the exception path (RTE).
+        ageProofStatus: b.ageProof ? "PROVIDED" : b.route === "RTE" ? "EXCEPTION_PATH" : "PENDING",
+        screeningScoreAllowed: screeningAllowed(b.gradeApplied),
+      };
+    });
+  }
+
+  @Public()
+  @Get("public/applications/:ref")
+  async status(@Param("ref") ref: string) {
+    const [a] = await this.db.select().from(admissions).where(eq(admissions.referenceNo, ref.slice(0, 40)));
+    if (!a) throw notFound("Application");
+    return { referenceNo: a.referenceNo, stage: a.stage, gradeApplied: a.gradeApplied, applicant: a.applicantName.split(" ")[0], received: a.createdAt };
+  }
+}

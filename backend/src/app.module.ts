@@ -21,6 +21,10 @@ import { StaffController } from "./modules/staff/staff.controller";
 import { StudentsController } from "./modules/students/students.controller";
 import { StudentsService } from "./modules/students/students.service";
 import { TimetableController } from "./modules/timetable/timetable.controller";
+import { DocumentsController } from "./modules/documents/documents.controller";
+import { HpcController } from "./modules/hpc/hpc.controller";
+import { LibraryController } from "./modules/library/library.controller";
+import { SettingsController } from "./modules/settings/settings.controller";
 import { UsersController } from "./modules/users/users.controller";
 
 /** One modular-monolith module; the database handle and config are injected so tests can supply their own. */
@@ -33,6 +37,7 @@ export class AppModule {
       controllers: [
         AuthController, AcademicsController, StudentsController, StaffController, AttendanceController, FeesController,
         ExamsController, TimetableController, HomeworkController, EngagementController, OperationsController, UsersController,
+        HpcController, DocumentsController, LibraryController, SettingsController,
       ],
       providers: [
         { provide: DB, useValue: db },

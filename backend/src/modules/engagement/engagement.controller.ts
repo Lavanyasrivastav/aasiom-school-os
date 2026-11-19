@@ -8,6 +8,7 @@ import { z } from "zod";
 import { AuditService } from "../../common/audit.service";
 import { Ctx, type RequestCtx, RequirePermission } from "../../common/context";
 import { badRequest, conflict, notFound, ZodPipe } from "../../common/errors";
+import { screeningAllowed } from "../../common/stages";
 import { newId, todayIn } from "../../common/util";
 import { compact, zDate, zName } from "../../common/validation";
 import { DB, type Db } from "../../database/db";
@@ -39,7 +40,7 @@ const approvalOut = (a: typeof approvals.$inferSelect) => compact({
   id: a.id, type: a.type, title: a.title, requestedBy: a.requestedBy, requestedAt: a.requestedAt.toISOString(), details: a.details,
   amount: a.amount, status: a.status, priority: a.priority,
 });
-const admissionOut = ({ schoolId: _s, ...a }: typeof admissions.$inferSelect) => compact(a);
+const admissionOut = ({ schoolId: _s, score: _score, ...a }: typeof admissions.$inferSelect) => compact(a);
 
 @Controller()
 export class EngagementController {
@@ -118,6 +119,7 @@ export class EngagementController {
   @RequirePermission("admissions:write")
   @Post("admissions")
   async createAdmission(@Ctx() ctx: RequestCtx, @Body(new ZodPipe(AdmissionCreate)) b: z.infer<typeof AdmissionCreate>) {
+    if (b.score !== undefined && !screeningAllowed(b.gradeApplied)) throw badRequest("Scored interaction/screening is not permitted for this class (RTE Act s.13).");
     return this.db.transaction(async (tx) => {
       const [a] = await tx.insert(admissions).values({ id: newId("adm"), schoolId: ctx.schoolId, ...b, stage: "INQUIRY", createdAt: todayIn() }).returning();
       await this.audit.record(tx, ctx, "CREATE", "admission", a.id, `New admission inquiry ${a.id} for ${a.gradeApplied}`);

@@ -38,7 +38,7 @@ export const noticeCategory = pgEnum("notice_category", ["ACADEMIC", "EVENT", "H
 export const approvalType = pgEnum("approval_type", ["LEAVE", "CONCESSION", "TEACHER_MOVEMENT", "CERTIFICATE", "RESULT_PUBLISH", "USER_ACCESS"]);
 export const decisionStatus = pgEnum("decision_status", ["PENDING", "APPROVED", "REJECTED"]);
 export const priority = pgEnum("priority", ["LOW", "NORMAL", "HIGH"]);
-export const admissionStage = pgEnum("admission_stage", ["INQUIRY", "APPLICATION", "VERIFICATION", "DECISION", "ENROLLED"]);
+export const admissionStage = pgEnum("admission_stage", ["INQUIRY", "APPLICATION", "VERIFICATION", "DECISION", "ENROLLED", "CORRECTION_REQUESTED", "OFFERED", "WAITLISTED", "DECLINED", "WITHDRAWN"]);
 export const admissionSource = pgEnum("admission_source", ["WALK_IN", "WEBSITE", "REFERRAL", "SOCIAL"]);
 export const calendarKind = pgEnum("calendar_kind", ["HOLIDAY", "EXAM", "EVENT", "MEETING", "DEADLINE"]);
 export const leaveKind = pgEnum("leave_kind", ["CASUAL", "SICK", "EARNED", "DUTY"]);
@@ -535,6 +535,11 @@ export const admissions = pgTable("admissions", {
   source: admissionSource("source").notNull(),
   createdAt: date("created_at", { mode: "string" }).notNull(),
   score: integer("score"),
+  referenceNo: text("reference_no"),
+  route: text("route").notNull().default("GENERAL"),
+  ageProof: text("age_proof"),
+  dateOfBirth: date("date_of_birth", { mode: "string" }),
+  email: text("email"),
 }, (t) => [check("admissions_score_range", sql`${t.score} is null or ${t.score} between 0 and 100`)]);
 
 export const calendarEvents = pgTable("calendar_events", {
@@ -579,4 +584,101 @@ export const transportRoutes = pgTable("transport_routes", {
   capacity: integer("capacity").notNull(),
   students: integer("students").notNull().default(0),
   status: routeStatus("status").notNull().default("IDLE"),
+});
+
+/* ---------- SRS v2.1 additions ---------- */
+const sid = () => text("school_id").notNull().references(() => schools.id, { onDelete: "restrict" });
+
+export const schoolProfile = pgTable("school_profile", {
+  schoolId: text("school_id").primaryKey().references(() => schools.id, { onDelete: "restrict" }),
+  udiseCode: text("udise_code").notNull().default("XXXXXXXXXXX"),
+  affiliationNo: text("affiliation_no").notNull().default("XXXXXXX"),
+  address: text("address").notNull().default(""),
+  dpoContact: text("dpo_contact").notNull().default(""),
+  updatedAt: updatedAt(),
+});
+
+export const masterDataValues = pgTable("master_data_values", {
+  id: text("id").primaryKey(), schoolId: sid(), type: text("type").notNull(), value: text("value").notNull(),
+});
+
+export const hpcTemplates = pgTable("hpc_templates", {
+  id: text("id").primaryKey(), schoolId: sid(), stage: text("stage").notNull(), version: integer("version").notNull(),
+  periods: jsonb("periods").$type<string[]>().notNull(),
+  levels: jsonb("levels").$type<Record<"BEGINNER" | "PROGRESSING" | "PROFICIENT", { en: string; mr: string }>>().notNull(),
+  publicationEnabled: boolean("publication_enabled").notNull().default(false),
+  createdAt: createdAt(),
+});
+
+export const hpcCompetencies = pgTable("hpc_competencies", {
+  id: text("id").primaryKey(), schoolId: sid(), stage: text("stage").notNull(), domain: text("domain").notNull(),
+  code: text("code").notNull(), text: text("text").notNull(), position: integer("position").notNull().default(0),
+});
+
+export const hpcObservations = pgTable("hpc_observations", {
+  id: text("id").primaryKey(), schoolId: sid(),
+  studentId: text("student_id").notNull().references(() => students.id, { onDelete: "restrict" }),
+  competencyId: text("competency_id").notNull().references(() => hpcCompetencies.id, { onDelete: "restrict" }),
+  term: text("term").notNull(), mode: text("mode").$type<"LEVEL" | "ANECDOTAL" | "CHECKLIST" | "EVENT">().notNull(),
+  level: text("level").$type<"BEGINNER" | "PROGRESSING" | "PROFICIENT">(), note: text("note"), context: text("context"),
+  eventCount: integer("event_count"), observedOn: date("observed_on", { mode: "string" }).notNull(),
+  evaluatorUserId: text("evaluator_user_id").notNull().references(() => users.id, { onDelete: "restrict" }),
+  evaluatorRole: text("evaluator_role").notNull(), templateVersion: integer("template_version").notNull(), createdAt: createdAt(),
+});
+
+export const hpcParentFeedback = pgTable("hpc_parent_feedback", {
+  id: text("id").primaryKey(), schoolId: sid(),
+  studentId: text("student_id").notNull().references(() => students.id, { onDelete: "restrict" }),
+  term: text("term").notNull(), enjoys: text("enjoys").notNull().default(""), support: text("support").notNull().default(""),
+  share: text("share").notNull().default(""), vaccinationComplete: boolean("vaccination_complete"),
+  submittedBy: text("submitted_by").notNull().references(() => users.id, { onDelete: "restrict" }),
+  submittedOn: date("submitted_on", { mode: "string" }).notNull(),
+});
+
+export const hpcCards = pgTable("hpc_cards", {
+  id: text("id").primaryKey(), schoolId: sid(),
+  studentId: text("student_id").notNull().references(() => students.id, { onDelete: "restrict" }),
+  term: text("term").notNull(), stage: text("stage").notNull(), templateVersion: integer("template_version").notNull(),
+  version: integer("version").notNull().default(1),
+  state: text("state").$type<"DRAFT" | "SUBMITTED" | "MODERATED" | "PUBLISHED" | "CORRECTED">().notNull().default("DRAFT"),
+  snapshot: jsonb("snapshot").$type<Record<string, unknown>>().notNull(),
+  teacherSummary: text("teacher_summary").notNull().default(""),
+  compiledBy: text("compiled_by").notNull().references(() => users.id, { onDelete: "restrict" }),
+  moderatedBy: text("moderated_by").references(() => users.id, { onDelete: "restrict" }),
+  publishedBy: text("published_by").references(() => users.id, { onDelete: "restrict" }),
+  publishedAt: timestamp("published_at", { withTimezone: true }),
+  correctionReason: text("correction_reason"), createdAt: createdAt(),
+});
+
+export const documentTypes = pgTable("document_types", {
+  code: text("code").notNull(), schoolId: sid(), name: text("name").notNull(),
+  protected: boolean("protected").notNull().default(false), feeHold: boolean("fee_hold").notNull().default(false),
+  needsHead: boolean("needs_head").notNull().default(false),
+}, (t) => [primaryKey({ columns: [t.schoolId, t.code] })]);
+
+export const documentRequests = pgTable("document_requests", {
+  id: text("id").primaryKey(), schoolId: sid(),
+  studentId: text("student_id").notNull().references(() => students.id, { onDelete: "restrict" }),
+  typeCode: text("type_code").notNull(), purpose: text("purpose").notNull(), neededBy: date("needed_by", { mode: "string" }),
+  status: text("status").$type<"SUBMITTED" | "VERIFICATION" | "NEEDS_INFO" | "APPROVED" | "AWAITING_CLEARANCE" | "ISSUED" | "REJECTED" | "CANCELLED" | "REVOKED">().notNull().default("SUBMITTED"),
+  requestedBy: text("requested_by").notNull().references(() => users.id, { onDelete: "restrict" }),
+  history: jsonb("history").$type<{ at: string; by: string; action: string; note?: string }[]>().notNull().default([]),
+  issueNumber: text("issue_number"), issuedAt: timestamp("issued_at", { withTimezone: true }), issuedBy: text("issued_by"),
+  revokedReason: text("revoked_reason"), createdAt: createdAt(),
+});
+
+export const bookCopies = pgTable("book_copies", {
+  id: text("id").primaryKey(), schoolId: sid(),
+  bookId: text("book_id").notNull().references(() => books.id, { onDelete: "restrict" }),
+  accessionNo: text("accession_no").notNull(), qrCode: text("qr_code").notNull(),
+  condition: text("condition").$type<"GOOD" | "DAMAGED" | "LOST" | "WITHDRAWN">().notNull().default("GOOD"), shelf: text("shelf"),
+});
+
+export const loans = pgTable("loans", {
+  id: text("id").primaryKey(), schoolId: sid(),
+  copyId: text("copy_id").notNull().references(() => bookCopies.id, { onDelete: "restrict" }),
+  studentId: text("student_id").notNull().references(() => students.id, { onDelete: "restrict" }),
+  issuedOn: date("issued_on", { mode: "string" }).notNull(), dueOn: date("due_on", { mode: "string" }).notNull(),
+  returnedOn: date("returned_on", { mode: "string" }),
+  issuedBy: text("issued_by").notNull().references(() => users.id, { onDelete: "restrict" }),
 });

@@ -2,7 +2,7 @@
  * Dashboard summary, library, transport, audit log and health.
  */
 import { Controller, Get, Inject, Query } from "@nestjs/common";
-import { and, asc, count, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { Ctx, Public, type RequestCtx, RequirePermission } from "../../common/context";
 import { ZodPipe } from "../../common/errors";
@@ -11,7 +11,7 @@ import { ScopeService } from "../../common/scope.service";
 import { zPage } from "../../common/validation";
 import { DB, type Db } from "../../database/db";
 import {
-  admissions, approvals, auditEvents, bookIssues, books, enrollments, sections, staff, students, transportRoutes,
+  admissions, approvals, auditEvents, bookCopies, bookIssues, books, loans, enrollments, sections, staff, students, transportRoutes,
 } from "../../database/schema";
 import { dailySeries } from "../attendance/attendance.controller";
 
@@ -61,8 +61,16 @@ export class OperationsController {
   @RequirePermission("library:read")
   @Get("library/books")
   async books(@Ctx() ctx: RequestCtx) {
-    const rows = await this.db.select().from(books).where(eq(books.schoolId, ctx.schoolId)).orderBy(asc(books.title));
-    return rows.map(({ schoolId: _s, ...b }) => b);
+    const [rows, copies] = await Promise.all([
+      this.db.select().from(books).where(eq(books.schoolId, ctx.schoolId)).orderBy(asc(books.title)),
+      this.db.select({ bookId: bookCopies.bookId, condition: bookCopies.condition, open: loans.id }).from(bookCopies)
+        .leftJoin(loans, and(eq(loans.copyId, bookCopies.id), isNull(loans.returnedOn))).where(eq(bookCopies.schoolId, ctx.schoolId)),
+    ]);
+    // Availability is derived from physical copies and open loans, never from a stored counter (SRS LIB-01).
+    return rows.map(({ schoolId: _s, ...b }) => {
+      const mine = copies.filter((c) => c.bookId === b.id && c.condition !== "WITHDRAWN" && c.condition !== "LOST");
+      return mine.length ? { ...b, copies: mine.length, available: mine.filter((c) => c.condition === "GOOD" && !c.open).length } : b;
+    });
   }
 
   /** Issued books. Students see only their own issues. */

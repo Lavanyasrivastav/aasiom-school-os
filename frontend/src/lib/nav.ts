@@ -1,6 +1,6 @@
 import {
   BarChart3, BookOpen, School, Bus, CalendarDays, CalendarRange, CheckCircle2, ClipboardCheck, FileText, GraduationCap,
-  LayoutDashboard, Library, Megaphone, NotebookPen, Settings, ShieldCheck, UserPlus, Users, Wallet, type LucideIcon,
+  LayoutDashboard, Library, Megaphone, NotebookPen, Settings, ShieldCheck, Sprout, UserPlus, Users, Wallet, type LucideIcon,
 } from "lucide-react";
 import type { Role } from "./types";
 
@@ -27,11 +27,13 @@ export const NAV: NavGroup[] = [
     { href: "/academics", label: "Classes & Subjects", icon: BookOpen, roles: MGMT },
     { href: "/timetable", label: "Timetable", icon: CalendarRange, roles: ALL.filter((r) => r !== "ACCOUNTANT") },
     { href: "/homework", label: "Homework", icon: NotebookPen, roles: [...MGMT, "TEACHER", "PARENT", "STUDENT"] },
+    { href: "/hpc", label: "Progress Cards", icon: Sprout, roles: [...MGMT, "TEACHER", "PARENT", "STUDENT"] },
     { href: "/examinations", label: "Examinations", icon: FileText, roles: [...MGMT, "TEACHER", "PARENT", "STUDENT"] },
   ]},
   { label: "Finance & Operations", items: [
     { href: "/fees", label: "Fees", icon: Wallet, roles: [...MGMT, "ACCOUNTANT", "PARENT"] },
     { href: "/documents", label: "Documents", icon: FileText, roles: [...MGMT, "STAFF"] },
+    { href: "/requests", label: "Document requests", icon: FileText, roles: [...MGMT, "STAFF", "PARENT", "STUDENT"] },
     { href: "/library", label: "Library", icon: Library, roles: [...MGMT, "STAFF", "STUDENT"] },
     { href: "/transport", label: "Transport", icon: Bus, roles: [...MGMT, "STAFF", "PARENT"] },
   ]},

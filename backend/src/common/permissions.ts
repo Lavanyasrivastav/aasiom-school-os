@@ -23,7 +23,10 @@ export const PERMISSIONS = [
   "leaves:read", "leaves:request",
   "attendance:read", "attendance:write", "attendance:overview",
   "fees:read", "fees:collect", "fees:pay", "fees:summary",
-  "exams:read", "exams:write",
+  "exams:read", "exams:manage", "marks:write", "results:publish",
+  "hpc:observe", "hpc:moderate", "hpc:publish", "hpc:read", "hpc:feedback",
+  "documents:request", "documents:verify", "documents:issue", "documents:read",
+  "library:write", "library:circulate", "settings:read", "settings:write", "masters:write",
   "timetable:read", "timetable:write",
   "homework:read", "homework:write", "homework:submit",
   "notices:read", "notices:write",
@@ -44,13 +47,14 @@ export const ROLE_PERMISSIONS: Record<Role, ReadonlySet<Permission>> = {
   PRINCIPAL: new Set<Permission>([
     ...COMMON, "students:read", "guardians:read", "staff:read", "staff:salary", "organization:read", "teaching:read",
     "leaves:read", "attendance:read", "attendance:write", "attendance:overview", "fees:read", "fees:summary",
-    "exams:read", "exams:write", "timetable:read", "timetable:write", "homework:read", "homework:write",
+    "exams:read", "exams:manage", "results:publish", "hpc:read", "hpc:moderate", "hpc:publish", "documents:read", "documents:verify", "documents:issue", "settings:read", "timetable:read", "timetable:write", "homework:read", "homework:write",
     "notices:write", "approvals:read", "approvals:decide", "admissions:read", "admissions:write", "calendar:write",
     "library:read", "transport:read", "dashboard:read", "audit:read", "users:read",
   ]),
   TEACHER: new Set<Permission>([
     ...COMMON, "students:read", "staff:read", "teaching:read", "leaves:request", "attendance:read", "attendance:write",
-    "exams:read", "exams:write", "timetable:read", "homework:read", "homework:write",
+    "exams:read", "marks:write", "hpc:read", "hpc:observe", "timetable:read", "homework:read", "homework:write",
+    "documents:verify",
   ]),
   ACCOUNTANT: new Set<Permission>([
     ...COMMON, "students:read", "staff:read", "staff:salary", "leaves:request", "attendance:overview", "fees:read",
@@ -58,15 +62,16 @@ export const ROLE_PERMISSIONS: Record<Role, ReadonlySet<Permission>> = {
   ]),
   STAFF: new Set<Permission>([
     ...COMMON, "students:read", "students:write", "guardians:read", "guardians:write", "enrollments:write",
-    "leaves:request", "timetable:read", "admissions:read", "admissions:write", "library:read", "transport:read",
+    "leaves:request", "timetable:read", "admissions:read", "admissions:write", "library:read", "library:write", "library:circulate", "transport:read",
+    "documents:read", "documents:verify", "documents:request",
   ]),
   PARENT: new Set<Permission>([
     ...COMMON, "students:read", "attendance:read", "fees:read", "fees:pay", "exams:read", "timetable:read",
-    "homework:read", "homework:submit", "transport:read",
+    "homework:read", "homework:submit", "transport:read", "hpc:read", "hpc:feedback", "documents:request", "documents:read",
   ]),
   STUDENT: new Set<Permission>([
     ...COMMON, "students:read", "attendance:read", "exams:read", "timetable:read", "homework:read", "homework:submit",
-    "library:read",
+    "library:read", "hpc:read", "documents:request", "documents:read",
   ]),
 };
 

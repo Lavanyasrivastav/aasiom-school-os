@@ -84,7 +84,7 @@ export default function AdmissionsPage() {
                           <span className="flex items-center gap-1"><I className="h-3.5 w-3.5" /> {l}</span>
                           <span className="truncate pl-2">{relativeDays(a.createdAt)}</span>
                         </div>
-                        {a.score && <div className="mt-2"><Badge tone={a.score >= 80 ? "success" : "info"}>Interaction {a.score}/100</Badge></div>}
+                        {/* Screening scores are not shown: RTE Act s.13 bars screening at admission. */}
                       </div>
                     );
                   })}

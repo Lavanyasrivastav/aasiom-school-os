@@ -3,6 +3,7 @@ import { hashPassword } from "../../modules/auth/password";
 import type { Db } from "../db";
 import * as T from "../schema";
 import * as D from "./data";
+import { seedSrs } from "./srs";
 
 export const SCHOOL_ID = "sch-aasiom";
 
@@ -102,6 +103,7 @@ export async function seed(db: Db, opts: SeedOptions) {
     await tx.insert(T.calendarEvents).values(withSchool(D.events));
     await tx.insert(T.books).values(withSchool(D.books));
     await tx.insert(T.bookIssues).values(withSchool(D.bookIssues));
+    await seedSrs(tx, sid, D.books);
     await tx.insert(T.transportRoutes).values(withSchool(D.routes));
 
     // Demo accounts
