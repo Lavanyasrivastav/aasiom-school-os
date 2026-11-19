@@ -1,46 +1,27 @@
-# Render Blueprint — Aasiom School OS (frontend + API + PostgreSQL)
-# Render dashboard → New → Blueprint → pick this repo → Apply.
-# If Render gives a service a different URL than the names below, update CORS_ORIGINS and API_PROXY_TARGET.
-
-# Database: Neon PostgreSQL (external). Set DATABASE_URL in the Render dashboard; never commit it.
-
+# Render Blueprint - Aasiom School OS as ONE web service (Next.js frontend + NestJS API in the same container).
+# The browser only talks to this service; Next.js forwards /api/v1 to the API on 127.0.0.1:4000 inside the container.
+# Database: Neon PostgreSQL (external). Paste its connection string as DATABASE_URL in the Render dashboard.
+# If Render gives the service a different URL than https://aasiom-erp.onrender.com, update CORS_ORIGINS.
 services:
-  # NestJS API
   - type: web
-    name: ios-erp-api
+    name: aasiom-erp
     runtime: node
-    rootDir: backend
     plan: free
-    buildCommand: npm ci --include=dev && npm run build
-    # Loads the demo school on the first boot only (seed refuses when data exists), then starts the API.
-    startCommand: (node dist/database/cli.js seed || echo "Seed skipped - database already has data") && npm start
+    buildCommand: cd backend && npm ci --include=dev && npm run build && cd ../frontend && npm ci && npm run build
+    startCommand: cd backend && (PORT=4000 HOST=127.0.0.1 node dist/main.js &) && cd ../frontend && npm start
     healthCheckPath: /api/v1/health
     envVars:
       - key: NODE_VERSION
         value: "22"
       - key: NODE_ENV
         value: production
-      - key: HOST
-        value: 0.0.0.0
       - key: DATABASE_URL
-        sync: false   # paste the Neon connection string in the Render dashboard
+        sync: false
       - key: CORS_ORIGINS
-        value: https://ios-erp-web.onrender.com
-      - key: SEED_DEMO_PASSWORD
-        value: Aasiom@2026
-
-  # Next.js web app — proxies /api/v1 to the API so the session cookie is first-party
-  - type: web
-    name: ios-erp-web
-    runtime: node
-    rootDir: frontend
-    plan: free
-    buildCommand: npm ci && npm run build
-    startCommand: npm start
-    envVars:
-      - key: NODE_VERSION
-        value: "22"
+        value: https://aasiom-erp.onrender.com
       - key: NEXT_PUBLIC_USE_MOCK
         value: "false"
       - key: API_PROXY_TARGET
-        value: https://ios-erp-api.onrender.com
+        value: http://127.0.0.1:4000
+      - key: KEEP_ALIVE_URL
+        value: https://aasiom-erp.onrender.com/api/v1/health
