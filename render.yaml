@@ -7,7 +7,7 @@ services:
     name: aasiom-erp
     runtime: node
     plan: free
-    buildCommand: cd backend && npm ci --include=dev && npm run build && cd ../frontend && npm ci && npm run build
+    buildCommand: cd backend && npm ci --include=dev && npm run build && cd ../frontend && npm ci --include=dev && npm run build
     startCommand: cd backend && (PORT=4000 HOST=127.0.0.1 node dist/main.js &) && cd ../frontend && npm start
     healthCheckPath: /api/v1/health
     envVars:
