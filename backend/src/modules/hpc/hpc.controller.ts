@@ -16,7 +16,7 @@ import { attendancePct, newId, todayIn } from "../../common/util";
 import { zDate, zId } from "../../common/validation";
 import { DB, type Db } from "../../database/db";
 import {
-  attendanceEntries, enrollments, hpcCards, hpcCompetencies, hpcObservations, hpcParentFeedback, hpcTemplates, students,
+  aiDrafts, attendanceEntries, enrollments, hpcCards, hpcCompetencies, hpcObservations, hpcParentFeedback, hpcTemplates, students,
 } from "../../database/schema";
 
 const Level = z.enum(["BEGINNER", "PROGRESSING", "PROFICIENT"]);
@@ -211,6 +211,13 @@ export class HpcController {
   async compile(@Ctx() ctx: RequestCtx, @Body(new ZodPipe(CardCreate)) b: z.infer<typeof CardCreate>) {
     await this.scope.assertStudent(ctx, b.studentId);
     const { tpl, stage, snapshot } = await this.build(ctx, b.studentId, b.term);
+    // No summary typed yet? Start from the teacher's latest approved AI narrative for this child and term (a person already approved that text).
+    if (!b.teacherSummary) {
+      const approved = await this.db.select({ t: aiDrafts.finalText, p: aiDrafts.payload }).from(aiDrafts)
+        .where(and(eq(aiDrafts.schoolId, ctx.schoolId), eq(aiDrafts.feature, "NARRATIVE"), eq(aiDrafts.status, "APPROVED"))).orderBy(desc(aiDrafts.decidedAt)).limit(20);
+      const m = approved.find((a) => a.p.studentId === b.studentId && a.p.term === b.term);
+      if (m?.t) b = { ...b, teacherSummary: m.t.slice(0, 4000) };
+    }
     const [existing] = await this.db.select().from(hpcCards).where(and(eq(hpcCards.studentId, b.studentId), eq(hpcCards.term, b.term))).orderBy(desc(hpcCards.version)).limit(1);
     if (existing && existing.state !== "DRAFT" && existing.state !== "CORRECTED") throw conflict(`A card for this term already exists (${existing.state}). Use "correct" to change a published card.`);
     return this.db.transaction(async (tx) => {

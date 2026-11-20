@@ -1,6 +1,6 @@
 import {
   BarChart3, BookOpen, School, Bus, CalendarDays, CalendarRange, CheckCircle2, ClipboardCheck, FileText, GraduationCap,
-  LayoutDashboard, Library, Megaphone, NotebookPen, Settings, ShieldCheck, Sprout, UserPlus, Users, Wallet, type LucideIcon,
+  LayoutDashboard, Library, Megaphone, NotebookPen, Settings, ShieldCheck, Sparkles, Sprout, UserPlus, Users, Wallet, type LucideIcon,
 } from "lucide-react";
 import type { Role } from "./types";
 
@@ -39,6 +39,7 @@ export const NAV: NavGroup[] = [
   ]},
   { label: "Insights & Admin", items: [
     { href: "/communication", label: "Notices & Messages", icon: Megaphone, roles: ALL },
+    { href: "/ai", label: "AI Assistant", icon: Sparkles, roles: ALL },
     { href: "/reports", label: "Reports & Analytics", icon: BarChart3, roles: [...MGMT, "ACCOUNTANT"] },
     { href: "/settings", label: "Settings", icon: Settings, roles: ["SCHOOL_ADMIN"] },
     { href: "/audit", label: "Audit Log", icon: ShieldCheck, roles: MGMT },

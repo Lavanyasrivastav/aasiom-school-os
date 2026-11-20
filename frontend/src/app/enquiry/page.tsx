@@ -7,6 +7,7 @@ import { SCHOOL } from "@/lib/school";
 import { Button, Field, Input, Select, Textarea } from "@/components/ui";
 import { Logo } from "@/components/layout/Logo";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
+import { EnquiryChat } from "@/components/ai/EnquiryChat";
 
 const CLASSES = ["Nursery", "LKG", "UKG", ...Array.from({ length: 10 }, (_, i) => `Class ${i + 1}`)];
 
@@ -78,6 +79,7 @@ export default function EnquiryPage() {
         </section>
 
         <aside className="grid content-start gap-4">
+          <EnquiryChat />
           <div className="card p-5">
             <p className="font-display font-bold">{SCHOOL.name}</p>
             <p className="text-xs text-muted">{SCHOOL.society}</p>

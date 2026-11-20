@@ -17,6 +17,15 @@ services:
         value: production
       - key: DATABASE_URL
         sync: false
+      # AI assistant: paste a key in the Render dashboard to switch it on. Empty = templates only.
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: AI_MODEL
+        value: claude-haiku-5-5
+      - key: AI_MONTHLY_CALL_LIMIT
+        value: "2000"
+      - key: AI_SCHEDULER
+        value: "true"
       - key: CORS_ORIGINS
         value: https://aasiom-erp-i2hj.onrender.com
       - key: NEXT_PUBLIC_USE_MOCK

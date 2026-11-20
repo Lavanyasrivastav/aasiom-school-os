@@ -682,3 +682,61 @@ export const loans = pgTable("loans", {
   returnedOn: date("returned_on", { mode: "string" }),
   issuedBy: text("issued_by").notNull().references(() => users.id, { onDelete: "restrict" }),
 });
+
+/* ---------- AI assistant (Aasiom_School_OS_AI_Opportunities.pdf) ----------
+ * AI only ever drafts. Every draft is stored with who asked, which data categories were used,
+ * and who approved it; nothing reaches a family until a person approves (ai_drafts.status = APPROVED). */
+export const aiDrafts = pgTable("ai_drafts", {
+  id: text("id").primaryKey(), schoolId: sid(),
+  feature: text("feature").$type<"NARRATIVE" | "NOTICE" | "FEE_REMINDER" | "LESSON" | "TIMETABLE" | "ADMISSION_DOC">().notNull(),
+  title: text("title").notNull().default(""),
+  language: text("language").notNull().default("en"),
+  /** AI = written by the model; TEMPLATE = AI unavailable, deterministic starting text for the person to edit */
+  source: text("source").$type<"AI" | "TEMPLATE">().notNull(),
+  originalText: text("original_text").notNull(),
+  finalText: text("final_text"),
+  payload: jsonb("payload").$type<Record<string, unknown>>().notNull().default({}),
+  /** Categories of data that went into the prompt (never values), e.g. "observations (7)" */
+  dataUsed: jsonb("data_used").$type<string[]>().notNull().default([]),
+  /** Guardrail findings the approver must acknowledge */
+  flags: jsonb("flags").$type<string[]>().notNull().default([]),
+  status: text("status").$type<"DRAFT" | "APPROVED" | "REJECTED">().notNull().default("DRAFT"),
+  model: text("model"),
+  requestedBy: text("requested_by").notNull().references(() => users.id, { onDelete: "restrict" }),
+  requestedByName: text("requested_by_name").notNull(),
+  decidedBy: text("decided_by").references(() => users.id, { onDelete: "restrict" }),
+  decidedByName: text("decided_by_name"),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+  createdAt: createdAt(),
+}, (t) => [index("ai_drafts_school_status_idx").on(t.schoolId, t.status, t.feature)]);
+
+/** Alerts for staff (coverage nudges, attendance alerts). Internal only; families never see these. */
+export const aiInbox = pgTable("ai_inbox", {
+  id: text("id").primaryKey(), schoolId: sid(),
+  userId: text("user_id").notNull().references(() => users.id, { onDelete: "restrict" }),
+  kind: text("kind").$type<"COVERAGE_NUDGE" | "ATTENDANCE_ALERT">().notNull(),
+  title: text("title").notNull(), body: text("body").notNull(), link: text("link"),
+  day: date("day", { mode: "string" }).notNull(),
+  readAt: timestamp("read_at", { withTimezone: true }), createdAt: createdAt(),
+}, (t) => [index("ai_inbox_user_idx").on(t.userId, t.readAt)]);
+
+/** Approved messages to a child's family (fee reminders). Parents read only their own children's rows. */
+export const familyMessages = pgTable("family_messages", {
+  id: text("id").primaryKey(), schoolId: sid(),
+  studentId: text("student_id").notNull().references(() => students.id, { onDelete: "restrict" }),
+  kind: text("kind").notNull(), title: text("title").notNull(), body: text("body").notNull(), language: text("language").notNull().default("en"),
+  draftId: text("draft_id").references(() => aiDrafts.id, { onDelete: "restrict" }),
+  approvedBy: text("approved_by").notNull().references(() => users.id, { onDelete: "restrict" }),
+  createdAt: createdAt(),
+}, (t) => [index("family_messages_student_idx").on(t.studentId)]);
+
+/** One row per AI call (including the parent assistant): who, what categories of data, how many tokens. */
+export const aiUsageLog = pgTable("ai_usage_log", {
+  id: text("id").primaryKey(), schoolId: sid(),
+  userId: text("user_id").references(() => users.id, { onDelete: "restrict" }),
+  role: text("role"), feature: text("feature").notNull(),
+  dataUsed: jsonb("data_used").$type<string[]>().notNull().default([]),
+  provider: text("provider").notNull(), model: text("model"),
+  inputTokens: integer("input_tokens").notNull().default(0), outputTokens: integer("output_tokens").notNull().default(0),
+  ok: boolean("ok").notNull(), note: text("note"), createdAt: createdAt(),
+}, (t) => [index("ai_usage_school_time_idx").on(t.schoolId, t.createdAt)]);

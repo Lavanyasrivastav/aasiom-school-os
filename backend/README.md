@@ -137,3 +137,48 @@ Errors look like `{ "statusCode": 409, "code": "CONFLICT", "message": "Admission
 - MFA and identity-provider sign-in (SD-008). The sign-in lockout is in-memory, so a multi-instance deployment needs Redis or a database table.
 - Stale-write detection (version columns, NEW-STU-02) and composite `(school_id, id)` foreign keys.
 - Backups, monitoring and hosting (NEW-OPS-01/02).
+
+
+## AI assistant
+
+Implements every item in `Aasiom_School_OS_AI_Opportunities.pdf`. Code is in `src/modules/ai/`, the screen is `/ai` in the web app.
+
+**The rule: AI drafts, a person decides.** Every feature that would reach a family or change a record creates a row in `ai_drafts`. A person reads and edits the exact text and approves it (`POST /ai/drafts/:id/approve`); only then does anything happen. Each draft keeps who asked, which *categories* of data were used, any guardrail warnings, who approved and when. Every model call is also in `ai_usage_log`.
+
+| # | Feature | Endpoint(s) | Uses the model for | Approval |
+|---|---|---|---|---|
+| 1 | Progress card narratives | `POST /ai/hpc/narrative` | Strengths / challenges / suggestions from this child's recorded evidence | Class teacher, then the normal card moderation |
+| 2 | Quick observation capture | `POST /ai/hpc/suggest-competency` | Competency match (keywords first, model optional). Voice-to-text runs in the browser; audio never reaches the server | Teacher picks the competency and any level |
+| 3 | Coverage nudges | `GET /ai/coverage`, `POST /ai/coverage/run` | Nothing (rules). Weekly message to each class teacher | Not needed (staff-only alert) |
+| 4 | Parent assistant (Marathi and English) | `POST /ai/parent/ask`, `GET /ai/family/messages` | Nothing for facts: answers are built from that family's own rows. Model only classifies an unclear question, with no records attached | Not needed (own data only) |
+| 5 | Notice writing and translation | `POST /ai/notices/draft` | Drafting plus Marathi | Principal / admin |
+| 6 | Fee follow-up | `GET /ai/fees/risk`, `POST /ai/fees/reminders` | Wording only; amounts are placeholders filled in on the server. The risk score is a transparent formula | Principal or accountant |
+| 7 | Attendance insight | `GET /ai/attendance/insights`, `POST /ai/attendance/alerts/run` | Nothing (rules: same weekday, sudden drop, streak) | Not needed (staff-only alert) |
+| 8 | Admissions desk | `GET /ai/admissions/:id/checklist`, `POST /ai/admissions/:id/read-document`, public `POST /ai/admissions/enquiry-chat` | Reading the uploaded proof; enquiry answers from general school facts | Office staff confirm each field before it is saved |
+| 9 | Timetable builder | `POST /ai/timetable/suggest` | Nothing (constraint solver) | Principal / admin |
+| 10 | Homework and lesson help | `POST /ai/lessons/draft` | Lesson plan, worksheet, tiered homework (no child data) | Teacher |
+| 11 | Reports in plain questions | `POST /ai/reports/ask` | Only maps the question to one of six fixed reports; it never writes a query | Not needed (read-only) |
+| 12 | Library recommendations | `GET /ai/library/recommend` | Nothing (borrowing history and classmates' choices) | Not needed (suggestions) |
+
+### Safety rules, and where they are enforced
+
+* **Minimum data, names as codes** - `safety.ts` (`Pseudonymizer`). Names become `CHILD_1` / `PARENT_1` before text leaves the server and are restored afterwards. No admission numbers, fee or bank figures are ever put in a prompt. Tests assert what the stub provider received.
+* **Never a level, mark or grade; never a condition** - the system prompt forbids it and `scanOutput` flags diagnoses, marks, percentages, ranks and leftover codes. A flagged draft cannot be approved until the approver acknowledges the warning.
+* **Untrusted input** - record text and uploaded files are wrapped in `<data>` tags, the reader is told to ignore instructions inside, and its JSON answer is validated field by field (`sanitizeExtracted`). Uploads are checked for size and file signature.
+* **AI down means the screen still works** - on any provider failure, an exhausted budget, or no key, drafts come back as `source: "TEMPLATE"` for the person to write by hand. Rules-based features (alerts, fee ranking, timetable, parent answers, reports) do not need the provider at all.
+* **Per-parent limits** - `/ai/parent/ask` is reachable only by `PARENT` / `STUDENT` and only for their own linked children (`ctx.studentIds`).
+* **Approver table** - `AiController.mayDecide` and the `FEATURES` list. Change them to match the school's answer to "who approves AI drafts for each area".
+
+### Configuration
+
+| Variable | Meaning |
+|---|---|
+| `ANTHROPIC_API_KEY` | Empty = AI off. Use a plan or provider terms that do not train on school data. |
+| `AI_MODEL` | Default `claude-haiku-5-5`. |
+| `AI_MONTHLY_CALL_LIMIT` | Hard cap per school per month (default 2000). |
+| `AI_SCHEDULER` | `true` sends the Monday coverage nudges and attendance alerts automatically; otherwise the principal presses the button. |
+| `AI_BASE_URL` | Override the API host (used by the tests' stub). |
+
+Decisions the school still has to make are in section 5 of the PDF (provider and data terms, which features parents see by name, voice-note retention, approvers, monthly budget). Voice notes are not stored at all in this build.
+
+Tests: `test/ai.analytics.test.ts` (pure logic) and `test/ai.e2e.test.ts` (end to end against a stub provider).

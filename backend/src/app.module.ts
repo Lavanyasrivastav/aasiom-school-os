@@ -26,6 +26,13 @@ import { HpcController } from "./modules/hpc/hpc.controller";
 import { LibraryController } from "./modules/library/library.controller";
 import { SettingsController } from "./modules/settings/settings.controller";
 import { UsersController } from "./modules/users/users.controller";
+import { AiAlertsService } from "./modules/ai/ai-alerts.service";
+import { AiDataService } from "./modules/ai/ai-data.service";
+import { AiController } from "./modules/ai/ai.controller";
+import { AiInsightController } from "./modules/ai/ai-insight.controller";
+import { AiOfficeController } from "./modules/ai/ai-office.controller";
+import { AiService } from "./modules/ai/ai.service";
+import { AiTeacherController } from "./modules/ai/ai-teacher.controller";
 
 /** One modular-monolith module; the database handle and config are injected so tests can supply their own. */
 @Global()
@@ -38,6 +45,7 @@ export class AppModule {
         AuthController, AcademicsController, StudentsController, StaffController, AttendanceController, FeesController,
         ExamsController, TimetableController, HomeworkController, EngagementController, OperationsController, UsersController,
         HpcController, DocumentsController, LibraryController, SettingsController,
+        AiController, AiTeacherController, AiOfficeController, AiInsightController,
       ],
       providers: [
         { provide: DB, useValue: db },
@@ -45,6 +53,7 @@ export class AppModule {
         { provide: APP_GUARD, useClass: AuthGuard },
         { provide: APP_FILTER, useClass: ApiExceptionFilter },
         AuthService, AuditService, ScopeService, LookupsService, CountersService, StudentsService,
+        AiService, AiDataService, AiAlertsService,
       ],
     };
   }

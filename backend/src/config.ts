@@ -26,6 +26,13 @@ export interface AppConfig {
   cookieSecure: boolean;
   loginMaxFailures: number;
   loginWindowMinutes: number;
+  /** AI assistant. Empty key = AI off: every screen still works and drafts fall back to editable templates. */
+  aiApiKey: string;
+  aiModel: string;
+  aiBaseUrl: string;
+  aiMonthlyCallLimit: number;
+  /** Run the weekly coverage nudges and attendance alerts in-process (Mondays). */
+  aiScheduler: boolean;
 }
 
 export function loadConfig(overrides: Partial<AppConfig> = {}): AppConfig {
@@ -41,6 +48,11 @@ export function loadConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     cookieSecure: env.COOKIE_SECURE ? env.COOKIE_SECURE === "true" : nodeEnv === "production",
     loginMaxFailures: num(env.LOGIN_MAX_FAILURES, 5),
     loginWindowMinutes: num(env.LOGIN_WINDOW_MINUTES, 15),
+    aiApiKey: env.ANTHROPIC_API_KEY ?? "",
+    aiModel: env.AI_MODEL || "claude-haiku-5-5",
+    aiBaseUrl: (env.AI_BASE_URL || "https://api.anthropic.com").replace(/\/$/, ""),
+    aiMonthlyCallLimit: num(env.AI_MONTHLY_CALL_LIMIT, 2000),
+    aiScheduler: env.AI_SCHEDULER === "true",
     ...overrides,
   };
 }

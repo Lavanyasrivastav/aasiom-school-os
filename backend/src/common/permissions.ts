@@ -37,6 +37,7 @@ export const PERMISSIONS = [
   "dashboard:read",
   "audit:read",
   "users:read", "users:write",
+  "ai:read", "ai:draft", "ai:teach", "ai:office", "ai:fees", "ai:reports", "ai:approve", "ai:library", "ai:family",
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -50,28 +51,29 @@ export const ROLE_PERMISSIONS: Record<Role, ReadonlySet<Permission>> = {
     "exams:read", "exams:manage", "results:publish", "hpc:read", "hpc:moderate", "hpc:publish", "documents:read", "documents:verify", "documents:issue", "settings:read", "timetable:read", "timetable:write", "homework:read", "homework:write",
     "notices:write", "approvals:read", "approvals:decide", "admissions:read", "admissions:write", "calendar:write",
     "library:read", "transport:read", "dashboard:read", "audit:read", "users:read",
+    "ai:read", "ai:draft", "ai:teach", "ai:office", "ai:fees", "ai:reports", "ai:approve", "ai:library",
   ]),
   TEACHER: new Set<Permission>([
     ...COMMON, "students:read", "staff:read", "teaching:read", "leaves:request", "attendance:read", "attendance:write",
     "exams:read", "marks:write", "hpc:read", "hpc:observe", "timetable:read", "homework:read", "homework:write",
-    "documents:verify",
+    "documents:verify", "ai:read", "ai:draft", "ai:teach",
   ]),
   ACCOUNTANT: new Set<Permission>([
     ...COMMON, "students:read", "staff:read", "staff:salary", "leaves:request", "attendance:overview", "fees:read",
-    "fees:collect", "fees:summary", "exams:read", "dashboard:read",
+    "fees:collect", "fees:summary", "exams:read", "dashboard:read", "ai:read", "ai:fees", "ai:reports",
   ]),
   STAFF: new Set<Permission>([
     ...COMMON, "students:read", "students:write", "guardians:read", "guardians:write", "enrollments:write",
     "leaves:request", "timetable:read", "admissions:read", "admissions:write", "library:read", "library:write", "library:circulate", "transport:read",
-    "documents:read", "documents:verify", "documents:request",
+    "documents:read", "documents:verify", "documents:request", "ai:read", "ai:draft", "ai:office", "ai:library",
   ]),
   PARENT: new Set<Permission>([
     ...COMMON, "students:read", "attendance:read", "fees:read", "fees:pay", "exams:read", "timetable:read",
-    "homework:read", "homework:submit", "transport:read", "hpc:read", "hpc:feedback", "documents:request", "documents:read",
+    "homework:read", "homework:submit", "transport:read", "hpc:read", "hpc:feedback", "documents:request", "documents:read", "ai:family",
   ]),
   STUDENT: new Set<Permission>([
     ...COMMON, "students:read", "attendance:read", "exams:read", "timetable:read", "homework:read", "homework:submit",
-    "library:read", "hpc:read", "documents:request", "documents:read",
+    "library:read", "hpc:read", "documents:request", "documents:read", "ai:family", "ai:library",
   ]),
 };
 
